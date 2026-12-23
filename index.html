@@ -61,6 +61,16 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @media print {
+      header, nav, .mobile-nav-tab, .no-print, #toast, button { display: none !important; }
+      body { background: #fff !important; padding: 0 !important; }
+      main { max-width: 100% !important; padding: 0 !important; }
+      .tab-panel { display: none !important; }
+      #tab-reports { display: block !important; }
+      .print-only { display: block !important; }
+      .shadow-sm, .shadow { box-shadow: none !important; border-color: #d6d3d1 !important; }
+    }
+    .print-only { display: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col pb-20 md:pb-8">
@@ -88,6 +98,11 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button id="header-pull-btn" type="button" title="ດຶງຂໍ້ມູນລ່າສຸດຈາກ Google Sheets"
+          class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold active:scale-95 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5" id="header-pull-icon"></i>
+          <span class="hidden sm:inline">ດຶງຂໍ້ມູນ</span>
+        </button>
         <span id="sheet-sync-badge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-100 text-stone-500 border border-stone-200">
           <span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span>
           <span>Offline</span>
@@ -119,6 +134,10 @@
           <span>ລູກໜີ້ / ຄ້າງຈ່າຍ</span>
           <span id="nav-ar-badge" class="ml-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">0</span>
         </button>
+        <button data-tab="reports" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200/70 transition">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>ລາຍງານ / ຣີພອດ</span>
+        </button>
         <button data-tab="whatsapp" class="nav-tab flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-200/70 transition">
           <i data-lucide="message-circle" class="w-4 h-4"></i>
           <span>ສະຫຼຸບສົ່ງ WhatsApp</span>
@@ -131,139 +150,218 @@
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
 
     <!-- ==================== TAB 1: DASHBOARD (ພາບລວມ) ==================== -->
-    <section id="tab-dashboard" class="tab-panel fade-in space-y-5">
-      <!-- Today Banner -->
-      <div class="bg-gradient-to-r from-pine-700 to-emerald-600 rounded-2xl p-5 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <p class="text-xs text-emerald-100 mb-1">ສະຫຼຸບຍອດປະຈຳວັນ (ວັນນີ້) — <span class="shop-name-text font-semibold">ຮ້ານເມືອງນາຍ</span></p>
-          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 id="dash-today-profit" class="text-2xl sm:text-3xl font-bold tracking-tight">0 ₭</h2>
-            <span class="text-xs sm:text-sm text-emerald-100">ກຳໄລສຸດທິວັນນີ້</span>
+    <section id="tab-dashboard" class="tab-panel fade-in space-y-4">
+      <!-- 1. Today Hero Card: 1 Big Profit + 2 Simple Numbers -->
+      <div class="bg-gradient-to-br from-pine-700 via-pine-700 to-emerald-600 rounded-2xl p-5 text-white shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="space-y-1">
+            <p class="text-xs text-emerald-100/90 font-medium">ສະຫຼຸບວັນນີ້ • <span class="shop-name-text font-semibold text-white">ຮ້ານເມືອງນາຍ</span></p>
+            <div class="flex flex-wrap items-baseline gap-x-2.5">
+              <span class="text-xs text-emerald-100">ຍອດທີ່ເຫຼືອວັນນີ້</span>
+              <h2 id="dash-today-profit" class="text-3xl sm:text-4xl font-bold tracking-tight">0 ₭</h2>
+            </div>
+            <p class="text-[11px] text-emerald-100/80">ຄິດຈາກຍອດຂາຍຈິງ − ລາຍຈ່າຍຈິງ (ບໍ່ລວມໜີ້)</p>
           </div>
-          <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs sm:text-sm text-emerald-50">
-            <span>ລາຍຮັບສຸດທິ: <strong id="dash-today-income">0 ₭</strong></span>
-            <span>ລາຍຈ່າຍວັນນີ້: <strong id="dash-today-expense">0 ₭</strong></span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openTxModal('income')"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-semibold text-sm border border-white/30 active:scale-95 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>ເພີ່ມລາຍຮັບ</span>
+            </button>
+            <button type="button" onclick="openTxModal('expense')"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm shadow active:scale-95 transition">
+              <i data-lucide="minus" class="w-4 h-4"></i>
+              <span>ເພີ່ມລາຍຈ່າຍ</span>
+            </button>
+            <button type="button" onclick="openTxModal('capital')"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-500/80 hover:bg-indigo-500 text-white font-medium text-sm border border-white/25 active:scale-95 transition">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+              <span>ເຕີມທຶນ</span>
+            </button>
+            <button type="button" onclick="openTxModal('deposit_to_bank')"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-500/90 hover:bg-sky-500 text-white font-medium text-sm border border-white/25 active:scale-95 transition">
+              <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
+              <span>ຝາກເງິນສົດເຂົ້າບັນຊີ</span>
+            </button>
+            <button type="button" onclick="switchTab('whatsapp')"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-pine-700 font-semibold text-sm shadow hover:bg-emerald-50 active:scale-95 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>ສົ່ງ WhatsApp</span>
+            </button>
           </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="openTxModal()"
-            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-medium text-sm border border-white/25 active:scale-95 transition">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>ເພີ່ມລາຍການ</span>
-          </button>
-          <button type="button" onclick="switchTab('whatsapp')"
-            class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-pine-700 font-semibold text-sm shadow hover:bg-emerald-50 active:scale-95 transition">
-            <i data-lucide="send" class="w-4 h-4"></i>
-            <span>ສົ່ງ WhatsApp</span>
-          </button>
+
+        <div class="mt-4 pt-3.5 border-t border-white/15 grid grid-cols-2 gap-3">
+          <div class="bg-white/10 rounded-xl px-3.5 py-2.5">
+            <p class="text-[11px] text-emerald-100">ຍອດຂາຍວັນນີ້</p>
+            <p id="dash-today-income" class="text-lg sm:text-xl font-bold text-white mt-0.5">0 ₭</p>
+          </div>
+          <div class="bg-white/10 rounded-xl px-3.5 py-2.5">
+            <p class="text-[11px] text-rose-100">ລາຍຈ່າຍວັນນີ້</p>
+            <p id="dash-today-expense" class="text-lg sm:text-xl font-bold text-white mt-0.5">0 ₭</p>
+          </div>
         </div>
       </div>
 
-      <!-- 4 KPI Cards (Daily + Debt) -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs sm:text-sm text-stone-500 font-medium">ລາຍຮັບສຸດທິວັນນີ້</span>
-            <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+      <!-- 2. Real Money on Hand Today (Easy for Closing Count) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs text-emerald-700 font-semibold">ເງິນສົດໃນເກ๊ะ (ວັນນີ້)</p>
+            <p id="ch-cash-today" class="text-2xl font-bold text-stone-900 mt-0.5">0 ₭</p>
+            <p id="ch-cash-breakdown" class="text-[11px] text-stone-500 mt-0.5">ຂາຍສົດ: 0 • ຈ່າຍ: -0</p>
           </div>
-          <p id="kpi-today-income" class="text-lg sm:text-xl font-bold text-emerald-700 break-words">0 ₭</p>
-          <p id="kpi-total-income" class="text-[11px] text-stone-400 mt-1">ສະສົມ: 0 ₭</p>
+          <span class="p-3 rounded-xl bg-emerald-50 text-emerald-600 shrink-0"><i data-lucide="banknote" class="w-5 h-5"></i></span>
         </div>
 
-        <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs sm:text-sm text-stone-500 font-medium">ລາຍຈ່າຍວັນນີ້</span>
-            <span class="p-2 rounded-xl bg-rose-50 text-rose-600"><i data-lucide="trending-down" class="w-4 h-4"></i></span>
+        <div class="bg-white rounded-2xl p-4 border border-sky-200/80 shadow-sm flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs text-sky-700 font-semibold">ເງິນໂອນ / QR (ວັນນີ້)</p>
+            <p id="ch-transfer-today" class="text-2xl font-bold text-stone-900 mt-0.5">0 ₭</p>
+            <p id="ch-transfer-breakdown" class="text-[11px] text-stone-500 mt-0.5">ຂາຍໂອນ: 0 • ຈ່າຍ: -0</p>
           </div>
-          <p id="kpi-today-expense" class="text-lg sm:text-xl font-bold text-rose-600 break-words">0 ₭</p>
-          <p id="kpi-total-expense" class="text-[11px] text-stone-400 mt-1">ສະສົມ: 0 ₭</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs sm:text-sm text-stone-500 font-medium">ກຳໄລສຸດທິວັນນີ້</span>
-            <span class="p-2 rounded-xl bg-sky-50 text-sky-600"><i data-lucide="wallet" class="w-4 h-4"></i></span>
-          </div>
-          <p id="kpi-today-profit" class="text-lg sm:text-xl font-bold text-stone-800 break-words">0 ₭</p>
-          <p id="kpi-net-profit" class="text-[11px] text-stone-400 mt-1">ສະສົມ: 0 ₭</p>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs sm:text-sm text-stone-500 font-medium">ລູກໜີ້ຄ້າງຈ່າຍ</span>
-            <span class="p-2 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></span>
-          </div>
-          <p id="kpi-total-debt" class="text-lg sm:text-xl font-bold text-amber-600 break-words">0 ₭</p>
-          <p id="kpi-debt-count" class="text-[11px] text-stone-400 mt-1">0 ລາຍການຍັງບໍ່ປິດຍອດ</p>
+          <span class="p-3 rounded-xl bg-sky-50 text-sky-600 shrink-0"><i data-lucide="qr-code" class="w-5 h-5"></i></span>
         </div>
       </div>
 
-      <!-- DEDUCTION SUMMARY CARD -->
-      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-orange-200 shadow-sm space-y-3">
+      <!-- 2.5 Daily Cash Drawer Reconciliation (ກະທົບຍອດເງິນສົດ) -->
+      <div class="bg-white rounded-2xl p-4 border border-stone-200 shadow-sm space-y-3">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <div>
-            <h3 class="text-sm sm:text-base font-bold text-orange-900 flex items-center gap-1.5">
-              <i data-lucide="percent" class="w-4 h-4 text-orange-600"></i>
-              <span>ສະຫຼຸບຍອດຫັກເປີເຊັນ (ສະເພາະບິນທີ່ຫັກ %)</span>
-            </h3>
-            <p class="text-xs text-stone-500">ສະແດງຍອດຂາຍເຕັມກ່ອນຫັກ, ຍອດທີ່ຖືກຫັກ % ແລະ ລາຍຮັບສຸດທິຫຼັງຫັກ</p>
+          <div class="flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-700"><i data-lucide="calculator" class="w-4 h-4"></i></span>
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold text-stone-800">ກະທົບຍອດເງິນສົດໃນເກ๊ะ (ປິດຮ້ານ)</h3>
+              <p class="text-[11px] text-stone-500">ສະເພາະເງິນສົດໃນເກ๊ะ (ຖ້າເງິນຕັ້ງຕົ້ນຢູ່ໃນບັນຊີ ໃຫ້ກົດປຸ່ມ “ເຕີມທຶນ”)</p>
+            </div>
           </div>
-          <span id="deduct-bill-count-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">
-            0 ບິນທີ່ຫັກ % ວັນນີ້
+          <span id="rec-status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-stone-100 text-stone-600">ລໍຖ້ານັບເງິນ</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div>
+            <label for="rec-opening-input" class="block text-[11px] font-medium text-stone-600 mb-1">ເງິນທອນຕັ້ງຕົ້ນ (<span class="currency-sym">₭</span>)</label>
+            <input id="rec-opening-input" type="number" step="any" min="0" placeholder="0"
+              class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-sm font-semibold outline-none focus:ring-2 focus:ring-pine-600" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex flex-col justify-center">
+            <span class="text-[11px] text-emerald-800">ເງິນທີ່ຄວນເຫຼືອ</span>
+            <strong id="rec-expected-val" class="text-sm sm:text-base font-bold text-emerald-700 mt-0.5">0 ₭</strong>
+          </div>
+          <div>
+            <label for="rec-actual-input" class="block text-[11px] font-medium text-stone-600 mb-1">ນັບໄດ້ຈິງ (<span class="currency-sym">₭</span>)</label>
+            <input id="rec-actual-input" type="number" step="any" min="0" placeholder="ໃສ່ຍອດນັບຈິງ"
+              class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-pine-600" />
+          </div>
+          <div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex flex-col justify-center">
+            <span class="text-[11px] text-stone-600">ຜົນຕ່າງ (ຂາດ/ເກີນ)</span>
+            <strong id="rec-variance-val" class="text-sm sm:text-base font-bold text-stone-800 mt-0.5">-</strong>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500 pt-1 border-t border-stone-100">
+          <div id="rec-formula-hint" class="flex flex-wrap gap-x-2.5 gap-y-0.5"></div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="rec-carryover-btn"
+              class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-semibold active:scale-95 transition">
+              ຍົກເປັນເງິນທອນມື້ອື່ນ →
+            </button>
+            <button type="button" id="rec-save-btn"
+              class="px-3 py-1.5 rounded-lg bg-pine-700 hover:bg-pine-800 text-white text-xs font-semibold active:scale-95 transition">
+              ບັນທຶກຍອດປິດເກ๊ะ
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Quick Status Row (3 Compact Cards) -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <button type="button" onclick="switchTab('receivables')" class="text-left bg-white rounded-2xl p-3.5 border border-amber-200/90 shadow-sm hover:bg-amber-50/40 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] sm:text-xs font-semibold text-amber-800">ລູກໜີ້ຄ້າງ</span>
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+          </div>
+          <p id="kpi-total-debt" class="text-sm sm:text-lg font-bold text-amber-700 break-words">0 ₭</p>
+          <p id="kpi-debt-count" class="text-[10px] sm:text-[11px] text-stone-500 mt-0.5">0 ລາຍການ</p>
+        </button>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-orange-200/90 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] sm:text-xs font-semibold text-orange-800">ຫັກ % ວັນນີ້</span>
+            <i data-lucide="percent" class="w-3.5 h-3.5 text-orange-600 shrink-0"></i>
+          </div>
+          <p id="ded-amt-today" class="text-sm sm:text-lg font-bold text-rose-600 break-words">-0 ₭</p>
+          <p id="deduct-bill-count-badge" class="text-[10px] sm:text-[11px] text-stone-500 mt-0.5">0 ບິນ</p>
+        </div>
+
+        <button type="button" onclick="viewCancelledBills()" class="text-left bg-white rounded-2xl p-3.5 border border-rose-200/90 shadow-sm hover:bg-rose-50/40 transition">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] sm:text-xs font-semibold text-rose-800">ບິນຍົກເລີກ</span>
+            <i data-lucide="ban" class="w-3.5 h-3.5 text-rose-600 shrink-0"></i>
+          </div>
+          <p id="cancel-count-today" class="text-sm sm:text-lg font-bold text-rose-600">0 ບິນ</p>
+          <p id="cancel-amt-today" class="text-[10px] sm:text-[11px] text-stone-500 mt-0.5">0 ₭</p>
+        </button>
+      </div>
+
+      <!-- 4. Collapsible Details (Cumulative Totals, Debt Movement, Before/After %) -->
+      <details class="bg-white rounded-2xl border border-stone-200 shadow-sm group">
+        <summary class="px-4 py-3 cursor-pointer list-none flex items-center justify-between text-xs sm:text-sm font-semibold text-stone-700 hover:bg-stone-50 rounded-2xl transition">
+          <span class="flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-pine-700"></i>
+            <span>ເບິ່ງລາຍລະອຽດເພີ່ມເຕີມ (ຍອດສະສົມ / ໜີ້ວັນນີ້ / ກ່ອນຫັກ %)</span>
           </span>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-stone-400 group-open:rotate-180 transition-transform"></i>
+        </summary>
+        <div class="px-4 pb-4 pt-2 border-t border-stone-100 grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-100">
+            <p class="text-stone-500">ລາຍຮັບສະສົມ</p>
+            <p id="kpi-total-income" class="font-bold text-emerald-700 mt-0.5">0 ₭</p>
+            <p id="kpi-today-income" class="hidden">0 ₭</p>
+          </div>
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-100">
+            <p class="text-stone-500">ລາຍຈ່າຍສະສົມ</p>
+            <p id="kpi-total-expense" class="font-bold text-rose-600 mt-0.5">0 ₭</p>
+            <p id="kpi-today-expense" class="hidden">0 ₭</p>
+          </div>
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-100">
+            <p class="text-stone-500">ຍອດທີ່ເຫຼືອສະສົມ</p>
+            <p id="kpi-net-profit" class="font-bold text-stone-800 mt-0.5">0 ₭</p>
+            <p id="kpi-today-profit" class="hidden">0 ₭</p>
+          </div>
+          <div class="p-3 rounded-xl bg-stone-50 border border-stone-100">
+            <p class="text-stone-500">ຮັບໜີ້ເກົ່າ (ວັນນີ້)</p>
+            <p id="dash-today-debt-paid" class="font-bold text-sky-700 mt-0.5">0 ₭</p>
+            <p id="dash-today-cap-draw" class="text-[10px] text-stone-500 mt-0.5">ເຕີມທຶນ: 0 • ເບີກ: 0</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-100">
+            <p class="text-amber-800">ຕິດໜີ້ໃໝ່ (ວັນນີ້)</p>
+            <p id="dash-today-credit" class="font-bold text-amber-700 mt-0.5">0 ₭</p>
+            <p id="ch-credit-today" class="hidden">0 ₭</p>
+            <p id="ch-credit-total" class="text-[10px] text-stone-500 mt-0.5">ສະສົມ: 0 ₭</p>
+            <p id="ch-exp-credit" class="text-[10px] text-rose-500 mt-0.5">ຄ້າງຈ່າຍ: 0 ₭</p>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+            <p class="text-emerald-800">ເງິນສົດສະສົມ</p>
+            <p id="ch-cash-total" class="font-bold text-emerald-700 mt-0.5">0 ₭</p>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-100">
+            <p class="text-sky-800">ເງິນໂອນສະສົມ</p>
+            <p id="ch-transfer-total" class="font-bold text-sky-700 mt-0.5">0 ₭</p>
+          </div>
+          <div class="p-3 rounded-xl bg-orange-50/60 border border-orange-100">
+            <p class="text-orange-800">ຍອດຂາຍກ່ອນຫັກ %</p>
+            <p id="ded-gross-today" class="font-bold text-stone-800 mt-0.5">0 ₭</p>
+            <p id="ded-gross-total" class="text-[10px] text-stone-500 mt-0.5">ສະສົມ: 0 ₭</p>
+            <p id="ded-amt-total" class="text-[10px] text-rose-600">ຫັກສະສົມ: -0 ₭</p>
+            <p id="ded-net-today" class="hidden">0 ₭</p>
+            <p id="ded-net-total" class="hidden">0 ₭</p>
+            <p id="cancel-count-total" class="text-[10px] text-stone-500 mt-0.5">ຍົກເລີກສະສົມ: 0 ບິນ</p>
+            <p id="cancel-amt-total" class="text-[10px] text-stone-400">0 ₭</p>
+          </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200">
-            <p class="text-xs text-stone-500 font-medium">ຍອດຂາຍເຕັມ (ກ່ອນຫັກ)</p>
-            <p id="ded-gross-today" class="text-lg font-bold text-stone-900 mt-0.5">0 ₭</p>
-            <p id="ded-gross-total" class="text-[11px] text-stone-400">ສະສົມ: 0 ₭</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-orange-50 border border-orange-200">
-            <p class="text-xs text-orange-800 font-medium">ຍອດທີ່ຖືກຫັກ % ລວມ</p>
-            <p id="ded-amt-today" class="text-lg font-bold text-rose-600 mt-0.5">-0 ₭</p>
-            <p id="ded-amt-total" class="text-[11px] text-orange-700">ສະສົມ: -0 ₭</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-            <p class="text-xs text-emerald-800 font-medium">ລາຍຮັບສຸດທິ (ຫຼັງຫັກ %)</p>
-            <p id="ded-net-today" class="text-lg font-bold text-emerald-700 mt-0.5">0 ₭</p>
-            <p id="ded-net-total" class="text-[11px] text-emerald-600">ສະສົມ: 0 ₭</p>
-          </div>
-        </div>
-      </div>
+      </details>
 
-      <!-- Payment Channel Breakdown Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bg-white rounded-2xl p-4 border border-emerald-200/80 shadow-sm flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs text-emerald-700 font-semibold">ເງິນສົດຄົງເຫຼືອໃນເກ๊ะ (ວັນນີ້)</p>
-            <p id="ch-cash-today" class="text-lg font-bold text-stone-900 mt-0.5">0 ₭</p>
-            <p id="ch-cash-breakdown" class="text-[11px] text-stone-500 mt-0.5">ຮັບ: 0 • ຈ່າຍ: -0</p>
-            <p id="ch-cash-total" class="text-[11px] text-emerald-700 font-medium mt-0.5">ສະສົມຄົງເຫຼືອ: 0 ₭</p>
-          </div>
-          <span class="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 shrink-0"><i data-lucide="banknote" class="w-5 h-5"></i></span>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 border border-sky-200/80 shadow-sm flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <p class="text-xs text-sky-700 font-semibold">ໂອນເງິນ / QR ຄົງເຫຼືອ (ວັນນີ້)</p>
-            <p id="ch-transfer-today" class="text-lg font-bold text-stone-900 mt-0.5">0 ₭</p>
-            <p id="ch-transfer-breakdown" class="text-[11px] text-stone-500 mt-0.5">ຮັບ: 0 • ຈ່າຍ: -0</p>
-            <p id="ch-transfer-total" class="text-[11px] text-sky-700 font-medium mt-0.5">ສະສົມຄົງເຫຼືອ: 0 ₭</p>
-          </div>
-          <span class="p-2.5 rounded-xl bg-sky-50 text-sky-600 shrink-0"><i data-lucide="qr-code" class="w-5 h-5"></i></span>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 border border-amber-200/80 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-xs text-amber-700 font-semibold">ຕິດໜີ້ / ຄ້າງຈ່າຍ (ວັນນີ້)</p>
-            <p id="ch-credit-today" class="text-lg font-bold text-stone-900 mt-0.5">0 ₭</p>
-            <p id="ch-credit-total" class="text-[11px] text-stone-400">ສະສົມທັງໝົດ: 0 ₭</p>
-          </div>
-          <span class="p-2.5 rounded-xl bg-amber-50 text-amber-600"><i data-lucide="user-x" class="w-5 h-5"></i></span>
-        </div>
-      </div>
-
-      <!-- Charts & Recent Transactions -->
+      <!-- 5. Charts & Recent Transactions -->
       <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
         <div class="lg:col-span-2 bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-sm">
           <h3 class="text-sm sm:text-base font-bold text-stone-800 mb-1">ສັດສ່ວນຊ່ອງທາງຮັບເງິນ</h3>
@@ -306,11 +404,38 @@
             <h2 class="text-base sm:text-lg font-bold text-stone-800">ບັນທຶກລາຍການ (ລາຍຮັບ-ລາຍຈ່າຍ)</h2>
             <p class="text-xs text-stone-500">ຮອງຮັບຫັກ % ຕໍ່ບິນ (0% ຫຼື 30%), ແບ່ງຈ່າຍ (ສົດ+ໂອນ) ແລະ ຕິດໜີ້</p>
           </div>
-          <button type="button" onclick="openTxModal()"
-            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-sm font-semibold shadow-sm active:scale-95 transition">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span>ເພີ່ມລາຍການໃໝ່</span>
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openTxModal('income')"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm active:scale-95 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>+ ເພີ່ມລາຍຮັບ</span>
+            </button>
+            <button type="button" onclick="openTxModal('expense')"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm active:scale-95 transition">
+              <i data-lucide="minus-circle" class="w-4 h-4"></i>
+              <span>− ເພີ່ມລາຍຈ່າຍ</span>
+            </button>
+            <button type="button" onclick="openTxModal('capital')"
+              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm active:scale-95 transition">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+              <span>ເຕີມທຶນ</span>
+            </button>
+            <button type="button" onclick="openTxModal('deposit_to_bank')"
+              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm active:scale-95 transition">
+              <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
+              <span>ຝາກເງິນສົດເຂົ້າບັນຊີ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-stone-50 border border-stone-200 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-semibold text-stone-700">ເບິ່ງຕາມວັນທີ:</span>
+            <input id="tx-filter-date" type="date" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs outline-none focus:ring-2 focus:ring-pine-600" />
+            <button type="button" id="tx-date-today-btn" class="px-2.5 py-1.5 rounded-lg bg-pine-700 text-white font-semibold hover:bg-pine-800 transition">ວັນນີ້</button>
+            <button type="button" id="tx-date-all-btn" class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-300 text-stone-700 font-semibold hover:bg-stone-100 transition">ທັງໝົດ</button>
+          </div>
+          <div id="tx-summary-bar" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-stone-700"></div>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2.5">
@@ -323,6 +448,8 @@
             <option value="all">ທຸກປະເພດ</option>
             <option value="income">ລາຍຮັບ</option>
             <option value="expense">ລາຍຈ່າຍ</option>
+            <option value="capital">ເຕີມທຶນ (ເງິນຕັ້ງຕົ້ນ)</option>
+            <option value="deposit_to_bank">ຝາກເງິນສົດເຂົ້າບັນຊີ</option>
           </select>
           <select id="tx-filter-method" class="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm outline-none focus:ring-2 focus:ring-pine-600">
             <option value="all">ທຸກຊ່ອງທາງ</option>
@@ -335,6 +462,11 @@
             <option value="all">ທຸກບິນ (% ຫັກ)</option>
             <option value="deducted">ສະເພາະບິນທີ່ຫັກ %</option>
             <option value="normal">ບິນປົກກະຕິ (0%)</option>
+          </select>
+          <select id="tx-filter-status" class="px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm outline-none focus:ring-2 focus:ring-rose-500">
+            <option value="all">ທຸກສະຖານະ</option>
+            <option value="active">ບິນປົກກະຕິ</option>
+            <option value="cancelled">ບິນທີ່ຍົກເລີກ</option>
           </select>
         </div>
 
@@ -392,6 +524,103 @@
       </div>
     </section>
 
+    <!-- ==================== TAB 5: REPORTS (ລາຍງານ / ຣີພອດ) ==================== -->
+    <section id="tab-reports" class="tab-panel hidden fade-in space-y-5">
+      <div class="print-only mb-4 pb-3 border-b border-stone-300">
+        <h2 class="text-xl font-bold text-stone-900">ລາຍງານບັນຊີລາຍຮັບ-ລາຍຈ່າຍ — <span class="shop-name-text">ຮ້ານເມືອງນາຍ</span></h2>
+        <p id="print-report-range" class="text-sm text-stone-600 mt-1">-</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-sm space-y-4 no-print">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-stone-800 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-5 h-5 text-pine-700"></i>
+              <span>ລາຍງານ / ຣີພອດ (ແຍກຍອດຂາຍ &amp; ໜີ້ຊັດເຈນ)</span>
+            </h2>
+            <p class="text-xs text-stone-500">ເລືອກຊ່ວງວັນທີເພື່ອເບິ່ງສະຫຼຸບລາຍວັນ, ສົ່ງອອກ Excel (CSV) ຫຼື ພິມ PDF</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="rep-export-csv-btn"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold active:scale-95 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>ສົ່ງອອກ Excel (CSV)</span>
+            </button>
+            <button type="button" onclick="window.print()"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs sm:text-sm font-semibold active:scale-95 transition">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>ພິມ / ບັນທຶກ PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-100">
+          <button type="button" data-rep-range="today" class="rep-range-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">ວັນນີ້</button>
+          <button type="button" data-rep-range="7d" class="rep-range-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-pine-700 text-white transition">7 ວັນຫຼ້າສຸດ</button>
+          <button type="button" data-rep-range="month" class="rep-range-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">ເດືອນນີ້</button>
+          <button type="button" data-rep-range="all" class="rep-range-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">ທັງໝົດ</button>
+          <div class="flex items-center gap-1.5 ml-auto flex-wrap">
+            <input id="rep-date-from" type="date" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs outline-none focus:ring-2 focus:ring-pine-600" />
+            <span class="text-xs text-stone-400">ຫາ</span>
+            <input id="rep-date-to" type="date" class="px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs outline-none focus:ring-2 focus:ring-pine-600" />
+            <button type="button" id="rep-apply-btn" class="px-3 py-1.5 rounded-lg bg-pine-700 text-white text-xs font-semibold hover:bg-pine-800">ຕົກລົງ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report KPI Summary (Strictly Separated) -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm">
+          <p class="text-xs text-emerald-700 font-medium">ຍອດຂາຍຈິງ (ບໍ່ລວມໜີ້)</p>
+          <p id="rep-kpi-sales" class="text-lg font-bold text-emerald-700 mt-1">0 ₭</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-rose-200 shadow-sm">
+          <p class="text-xs text-rose-600 font-medium">ລາຍຈ່າຍຈິງ</p>
+          <p id="rep-kpi-expense" class="text-lg font-bold text-rose-600 mt-1">0 ₭</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-sky-200 shadow-sm">
+          <p class="text-xs text-sky-700 font-medium">ຍອດທີ່ເຫຼືອຈາກຍອດຂາຍ</p>
+          <p id="rep-kpi-profit" class="text-lg font-bold text-stone-900 mt-1">0 ₭</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm">
+          <p class="text-xs text-indigo-700 font-medium">ເກັບໜີ້ເກົ່າ (ແຍກຕ່າງຫາກ)</p>
+          <p id="rep-kpi-debt-paid" class="text-lg font-bold text-indigo-700 mt-1">0 ₭</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm col-span-2 lg:col-span-1">
+          <p class="text-xs text-amber-700 font-medium">ຕິດໜີ້ໃໝ່ (ແຍກຕ່າງຫາກ)</p>
+          <p id="rep-kpi-new-debt" class="text-lg font-bold text-amber-700 mt-1">0 ₭</p>
+        </div>
+      </div>
+
+      <!-- Daily Chart -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-sm">
+        <h3 class="text-sm sm:text-base font-bold text-stone-800 mb-3">ກຣາຟຍອດຂາຍຈິງ vs ລາຍຈ່າຍຈິງ (ລາຍວັນ)</h3>
+        <div class="relative h-64">
+          <canvas id="dailyReportChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Daily Breakdown Table -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-sm">
+        <h3 class="text-sm sm:text-base font-bold text-stone-800 mb-3">ຕາຕະລາງສະຫຼຸບລາຍວັນ</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs text-stone-500 bg-stone-50">
+              <tr>
+                <th class="px-3 py-2.5 rounded-l-lg">ວັນທີ</th>
+                <th class="px-3 py-2.5 text-right text-emerald-700">ຍອດຂາຍຈິງ</th>
+                <th class="px-3 py-2.5 text-right text-rose-600">ລາຍຈ່າຍຈິງ</th>
+                <th class="px-3 py-2.5 text-right text-sky-700">ຍອດທີ່ເຫຼືອ</th>
+                <th class="px-3 py-2.5 text-right text-indigo-700">ເກັບໜີ້ເກົ່າ</th>
+                <th class="px-3 py-2.5 text-right text-amber-700 rounded-r-lg">ຕິດໜີ້ໃໝ່</th>
+              </tr>
+            </thead>
+            <tbody id="rep-daily-tbody" class="divide-y divide-stone-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== TAB 4: WHATSAPP SUMMARY (ສະຫຼຸບສົ່ງ WhatsApp) ==================== -->
     <section id="tab-whatsapp" class="tab-panel hidden fade-in space-y-5">
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200 shadow-sm space-y-4">
@@ -400,11 +629,17 @@
             <h2 class="text-base sm:text-lg font-bold text-stone-800">ສະຫຼຸບສົ່ງ WhatsApp</h2>
             <p class="text-xs text-stone-500">ສະຫຼຸບຍອດຂາຍເຕັມ, ຍອດຫັກ %, ລາຍຮັບສຸດທິ ແລະ ແຍກຊ່ອງທາງຮັບເງິນ</p>
           </div>
-          <button type="button" id="generate-wa-btn"
-            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-sm font-semibold active:scale-95 transition">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            <span>ສ້າງສະຫຼຸບໃໝ່</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-xl bg-stone-100 p-1 border border-stone-200">
+              <button type="button" id="wa-mode-short" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-pine-700 shadow-sm transition">ແບບສັ້ນ</button>
+              <button type="button" id="wa-mode-full" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition">ແບບລະອຽດ</button>
+            </div>
+            <button type="button" id="generate-wa-btn"
+              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-xs sm:text-sm font-semibold active:scale-95 transition">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>ອັບເດດ</span>
+            </button>
+          </div>
         </div>
 
         <textarea id="wa-message-box" rows="16"
@@ -441,7 +676,7 @@
                 <th class="px-3 py-2.5 rounded-l-lg">ວັນທີ</th>
                 <th class="px-3 py-2.5">ຊື່ຮ້ານ</th>
                 <th class="px-3 py-2.5 text-right">ລາຍຮັບສຸດທິ</th>
-                <th class="px-3 py-2.5 text-right">ກຳໄລ</th>
+                <th class="px-3 py-2.5 text-right">ຍອດທີ່ເຫຼືອ</th>
                 <th class="px-3 py-2.5 text-center rounded-r-lg">ຈັດການ</th>
               </tr>
             </thead>
@@ -454,7 +689,7 @@
 
   <!-- ==================== MOBILE BOTTOM NAV ==================== -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-stone-200 shadow-lg">
-    <div class="grid grid-cols-4 h-16">
+    <div class="grid grid-cols-5 h-16">
       <button data-tab="dashboard" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500">
         <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="layout-dashboard" class="w-5 h-5"></i></span>
         <span>ພາບລວມ</span>
@@ -469,6 +704,10 @@
           <span id="mobile-ar-dot" class="hidden absolute top-0.5 right-2 w-2 h-2 rounded-full bg-amber-500"></span>
         </span>
         <span>ລູກໜີ້</span>
+      </button>
+      <button data-tab="reports" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500">
+        <span class="icon-pill px-2.5 py-1 rounded-full transition"><i data-lucide="bar-chart-3" class="w-5 h-5"></i></span>
+        <span>ລາຍງານ</span>
       </button>
       <button data-tab="whatsapp" class="mobile-nav-tab flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-stone-500">
         <span class="icon-pill px-3 py-1 rounded-full transition"><i data-lucide="message-circle" class="w-5 h-5"></i></span>
@@ -499,141 +738,240 @@
   </div>
 
   <!-- ==================== MODAL: ADD / EDIT TRANSACTION ==================== -->
-  <div id="tx-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl w-full max-w-lg shadow-xl overflow-hidden fade-in my-8">
-      <div class="px-5 py-4 bg-pine-700 text-white flex items-center justify-between">
-        <h3 id="tx-modal-title" class="font-bold text-base">ເພີ່ມລາຍການໃໝ່</h3>
+  <div id="tx-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden fade-in my-6">
+      <div class="px-5 py-3.5 bg-pine-700 text-white flex items-center justify-between">
+        <h3 id="tx-modal-title" class="font-bold text-base">ຮັບເງິນຈາກລູກຄ້າ</h3>
         <button type="button" onclick="closeModal('tx-modal')" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <form id="tx-form" class="p-5 space-y-4">
+      <form id="tx-form" class="p-4 sm:p-5 space-y-3.5">
         <input type="hidden" id="tx-id" />
 
-        <div class="grid grid-cols-2 gap-3">
+        <!-- Type Switcher -->
+        <div class="grid grid-cols-4 gap-1.5">
           <label class="cursor-pointer">
             <input type="radio" name="txType" value="income" checked class="peer sr-only" />
-            <div class="py-2.5 rounded-xl border-2 border-stone-200 text-center text-sm font-semibold text-stone-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">ລາຍຮັບ</div>
+            <div class="py-2 px-1 rounded-xl border-2 border-stone-200 text-center transition peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-800 text-stone-600">
+              <div class="text-[11px] sm:text-xs font-bold">+ ລາຍຮັບ</div>
+            </div>
           </label>
           <label class="cursor-pointer">
             <input type="radio" name="txType" value="expense" class="peer sr-only" />
-            <div class="py-2.5 rounded-xl border-2 border-stone-200 text-center text-sm font-semibold text-stone-600 peer-checked:border-rose-500 peer-checked:bg-rose-50 peer-checked:text-rose-700 transition">ລາຍຈ່າຍ</div>
+            <div class="py-2 px-1 rounded-xl border-2 border-stone-200 text-center transition peer-checked:border-rose-600 peer-checked:bg-rose-50 peer-checked:text-rose-800 text-stone-600">
+              <div class="text-[11px] sm:text-xs font-bold">− ລາຍຈ່າຍ</div>
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="txType" value="capital" class="peer sr-only" />
+            <div class="py-2 px-1 rounded-xl border-2 border-stone-200 text-center transition peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-800 text-stone-600">
+              <div class="text-[11px] sm:text-xs font-bold">ເຕີມທຶນ</div>
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="txType" value="deposit_to_bank" class="peer sr-only" />
+            <div class="py-2 px-1 rounded-xl border-2 border-stone-200 text-center transition peer-checked:border-sky-600 peer-checked:bg-sky-50 peer-checked:text-sky-800 text-stone-600">
+              <div class="text-[11px] sm:text-xs font-bold">ຝາກທະນາຄານ</div>
+            </div>
           </label>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="tx-date" class="block text-xs font-medium text-stone-700 mb-1">ວັນທີ</label>
-            <input id="tx-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-pine-600" />
+        <!-- Big Amount Input + Live Formatted Preview + Quick Add Chips -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="tx-amount" class="text-xs font-bold text-stone-700">ຈຳນວນເງິນ (<span class="currency-sym">₭</span>)</label>
+            <span id="tx-amount-formatted" class="text-xs font-bold text-pine-700">0 ₭</span>
           </div>
-          <div>
-            <label for="tx-amount" class="block text-xs font-medium text-stone-700 mb-1">ຍອດຂາຍເຕັມ / ຈຳນວນເງິນ (<span class="currency-sym">₭</span>)</label>
-            <input id="tx-amount" type="number" step="any" min="0.01" required placeholder="0" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-pine-600" />
-          </div>
-        </div>
-
-        <!-- BILL-BY-BILL 30% DEDUCTION BOX -->
-        <div id="deduct-fields" class="p-3.5 rounded-xl bg-orange-50 border border-orange-200 space-y-2.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <label class="flex items-center gap-2 text-xs font-bold text-orange-900 cursor-pointer">
-              <input id="tx-use-deduct" type="checkbox" class="w-4 h-4 accent-orange-600 rounded" />
-              <span>ຫັກເປີເຊັນບິນນີ້ (ບໍ່ບັງຄັບ)</span>
-            </label>
-            <div id="deduct-pct-wrap" class="hidden flex items-center gap-1.5">
-              <input id="tx-deduct-pct" type="number" step="any" min="0" max="100" value="30"
-                class="w-16 px-2 py-1 rounded-lg border border-orange-300 bg-white text-xs font-bold text-right outline-none focus:ring-2 focus:ring-orange-400" />
-              <span class="text-xs font-bold text-orange-900">%</span>
-            </div>
-          </div>
-
-          <div id="deduct-preview-grid" class="hidden grid grid-cols-3 gap-2 text-xs bg-white p-2.5 rounded-lg border border-orange-100">
-            <div>
-              <span class="text-stone-400 block">ຍອດເຕັມ</span>
-              <strong id="preview-gross" class="text-stone-800">0</strong>
-            </div>
-            <div>
-              <span class="text-stone-400 block">ຫັກ <span id="preview-pct">30</span>%</span>
-              <strong id="preview-deduct-amt" class="text-rose-600">-0</strong>
-            </div>
-            <div>
-              <span class="text-stone-400 block">ຍອດສຸດທິ</span>
-              <strong id="preview-net" class="text-emerald-700">0</strong>
-            </div>
+          <input id="tx-amount" type="number" inputmode="decimal" step="any" min="0.01" required placeholder="0"
+            class="w-full px-4 py-3 rounded-xl border-2 border-stone-300 bg-stone-50/70 text-2xl font-bold text-right text-stone-900 outline-none focus:border-pine-600 focus:bg-white focus:ring-2 focus:ring-pine-100 transition" />
+          <div id="tx-quick-amounts" class="flex flex-wrap gap-1.5">
+            <!-- Populated dynamically for LAK / THB -->
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label for="tx-category" class="block text-xs font-medium text-stone-700 mb-1">ໝວດໝູ່</label>
-            <input id="tx-category" type="text" placeholder="ເຊັ່ນ: ຂາຍສິນຄ້າ, ຄ່ານ້ຳ-ໄຟ" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-pine-600" />
-          </div>
-          <div>
-            <label for="tx-method" class="block text-xs font-medium text-stone-700 mb-1">ຊ່ອງທາງຊຳລະເງິນ</label>
-            <select id="tx-method" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-sm outline-none focus:ring-2 focus:ring-pine-600">
-              <option value="cash">ເງິນສົດ</option>
-              <option value="transfer">ໂອນເງິນ / QR</option>
-              <option value="split">ເງິນສົດ + ໂອນ (ແບ່ງຈ່າຍ)</option>
-              <option value="credit">ຕິດໜີ້ (ຄ້າງຈ່າຍ)</option>
-            </select>
+        <!-- Simple Capital (Bank Transfer) Notice -->
+        <div id="capital-simple-note" class="hidden p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 space-y-1">
+          <p class="font-bold flex items-center gap-1.5">🏦 ໂອນເງິນເຂົ້າບັນຊີທະນາຄານໂດຍຕົງ (ຍອດມື້ນີ້)</p>
+          <p class="text-indigo-700/90 leading-relaxed">ບໍ່ຕ້ອງຕື່ມຂໍ້ມູນເພີ່ມ — ໃສ່ແຕ່ຈຳນວນເງິນທີ່ໂອນເຂົ້າບັນຊີ ແລ້ວກົດບັນທຶກໄດ້ເລີຍ</p>
+        </div>
+
+        <!-- Simple Deposit Cash to Bank Notice -->
+        <div id="deposit-simple-note" class="hidden p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-1">
+          <p class="font-bold flex items-center gap-1.5">🔄 ຝາກເງິນສົດຈາກເກ๊ะເຂົ້າບັນຊີທະນາຄານ</p>
+          <p class="text-sky-700/90 leading-relaxed">ລະບົບຈະ <strong>ຫັກເງິນສົດໃນເກ๊ะລົງ</strong> ແລະ <strong>ບວກເງິນໂອນໃນບັນຊີຂຶ້ນ</strong> ອັດຕະໂນມັດ (ບໍ່ກະທົບຍອດຂາຍ ຫຼື ຍອດທີ່ເຫຼືອ)</p>
+        </div>
+
+        <!-- One-Tap Payment Method Buttons (synced with hidden #tx-method select) -->
+        <div id="tx-method-wrap" class="space-y-1.5">
+          <span class="block text-xs font-bold text-stone-700">ຊ່ອງທາງຮັບ / ຈ່າຍເງິນ</span>
+          <select id="tx-method" class="sr-only" tabindex="-1" aria-hidden="true">
+            <option value="cash">ເງິນສົດ</option>
+            <option value="transfer">ໂອນເງິນ / QR</option>
+            <option value="split">ເງິນສົດ + ໂອນ (ແບ່ງຈ່າຍ)</option>
+            <option value="credit">ຕິດໜີ້ (ຄ້າງຈ່າຍ)</option>
+          </select>
+          <div class="grid grid-cols-4 gap-1.5" id="tx-method-buttons">
+            <button type="button" data-method="cash" class="tx-method-btn py-2 px-1 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 active:scale-95 transition">
+              <span>💵</span><span>ເງິນສົດ</span>
+            </button>
+            <button type="button" data-method="transfer" class="tx-method-btn py-2 px-1 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 hover:bg-stone-50 active:scale-95 transition">
+              <span>📱</span><span>ໂອນ/QR</span>
+            </button>
+            <button type="button" data-method="split" class="tx-method-btn py-2 px-1 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 hover:bg-stone-50 active:scale-95 transition">
+              <span>✂️</span><span>ສົດ+ໂອນ</span>
+            </button>
+            <button type="button" data-method="credit" class="tx-method-btn py-2 px-1 rounded-xl border-2 border-stone-200 bg-white text-stone-600 text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 hover:bg-stone-50 active:scale-95 transition">
+              <span>📝</span><span>ຕິດໜີ້</span>
+            </button>
           </div>
         </div>
 
         <!-- SPLIT PAYMENT BOX -->
-        <div id="split-fields" class="hidden p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-3">
+        <div id="split-fields" class="hidden p-3 rounded-xl bg-sky-50 border border-sky-200 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
-              <i data-lucide="split" class="w-4 h-4"></i>
-              <span>ແບ່ງຈ່າຍຈາກຍອດສຸດທິ (<span id="split-target-label">0</span>)</span>
+            <p class="text-xs font-bold text-sky-900 flex items-center gap-1">
+              <i data-lucide="split" class="w-3.5 h-3.5"></i>
+              <span>ແບ່ງຈ່າຍຈາກ <span id="split-target-label">0</span></span>
             </p>
             <button type="button" id="tx-split-half-btn"
               class="px-2.5 py-1 rounded-lg bg-white border border-sky-300 text-sky-800 text-[11px] font-semibold hover:bg-sky-100 active:scale-95 transition">
               ແບ່ງເຄິ່ງ (50/50)
             </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label for="tx-split-cash" class="block text-xs font-medium text-sky-900 mb-1">ເງິນສົດ (<span class="currency-sym">₭</span>)</label>
-              <input id="tx-split-cash" type="number" step="any" min="0" placeholder="0"
-                class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+              <label for="tx-split-cash" class="block text-[11px] font-medium text-sky-900 mb-1">ເງິນສົດ (<span class="currency-sym">₭</span>)</label>
+              <input id="tx-split-cash" type="number" inputmode="decimal" step="any" min="0" placeholder="0"
+                class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
             <div>
-              <label for="tx-split-transfer" class="block text-xs font-medium text-sky-900 mb-1">ໂອນເງິນ / QR (<span class="currency-sym">₭</span>)</label>
-              <input id="tx-split-transfer" type="number" step="any" min="0" placeholder="0"
-                class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-sm outline-none focus:ring-2 focus:ring-sky-500" />
+              <label for="tx-split-transfer" class="block text-[11px] font-medium text-sky-900 mb-1">ໂອນ / QR (<span class="currency-sym">₭</span>)</label>
+              <input id="tx-split-transfer" type="number" inputmode="decimal" step="any" min="0" placeholder="0"
+                class="w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-sky-500" />
             </div>
           </div>
           <p id="tx-split-error" class="hidden text-xs font-semibold text-rose-600"></p>
         </div>
 
-        <div>
-          <label for="tx-desc" class="block text-xs font-medium text-stone-700 mb-1">ລາຍລະອຽດ *</label>
-          <input id="tx-desc" type="text" required placeholder="ລະບຸລາຍລະອຽດ..." class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-pine-600" />
-        </div>
-
-        <div>
-          <label for="tx-notes" class="block text-xs font-medium text-stone-700 mb-1">ໝາຍເຫດ</label>
-          <input id="tx-notes" type="text" placeholder="ໝາຍເຫດເພີ່ມເຕີມ (ຖ້າມີ)" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-pine-600" />
-        </div>
-
         <!-- Conditional Credit Fields -->
-        <div id="credit-fields" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
+        <div id="credit-fields" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
           <p class="text-xs font-bold text-amber-800 flex items-center gap-1.5">
             <i data-lucide="alert-circle" class="w-4 h-4"></i>
-            <span>ຂໍ້ມູນລູກໜີ້ (ເພີ່ມເຂົ້າລາຍການລູກໜີ້ອັດຕະໂນມັດ)</span>
+            <span>ຂໍ້ມູນລູກໜີ້ (ເພີ່ມເຂົ້າໜ້າລູກໜີ້ອັດຕະໂນມັດ)</span>
           </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label for="tx-ar-customer" class="block text-xs font-medium text-amber-900 mb-1">ຊື່ລູກຄ້າ / ເບີໂທ *</label>
-              <input id="tx-ar-customer" type="text" placeholder="ເຊັ່ນ: ທ້າວ ສົມຊາຍ (020...)" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm outline-none" />
+              <label for="tx-ar-customer" class="block text-[11px] font-medium text-amber-900 mb-1">ຊື່ລູກຄ້າ / ເບີໂທ *</label>
+              <input id="tx-ar-customer" type="text" placeholder="ເຊັ່ນ: ທ້າວ ສົມຊາຍ" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm outline-none" />
             </div>
             <div>
-              <label for="tx-ar-due" class="block text-xs font-medium text-amber-900 mb-1">ວັນຄົບກຳນົດ</label>
+              <label for="tx-ar-due" class="block text-[11px] font-medium text-amber-900 mb-1">ວັນຄົບກຳນົດ</label>
               <input id="tx-ar-due" type="date" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm outline-none" />
             </div>
           </div>
         </div>
 
+        <!-- Quick Description Chips + Input (auto-filled for Income if left blank) -->
+        <div id="tx-desc-wrap" class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="tx-desc" class="text-xs font-bold text-stone-700">ລາຍລະອຽດ</label>
+            <span id="tx-desc-hint" class="text-[10px] text-stone-400">ບໍ່ພິມກໍໄດ້ (ຈະໃສ່ “ຂາຍໜ້າຮ້ານ” ໃຫ້)</span>
+          </div>
+          <div id="tx-desc-chips" class="flex flex-wrap gap-1.5"></div>
+          <input id="tx-desc" type="text" placeholder="ເຊັ່ນ: ຂາຍໜ້າຮ້ານ, ຂາຍອໍເດີ້..." class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-pine-600" />
+        </div>
+
+        <!-- COMPACT BILL-BY-BILL 30% DEDUCTION BOX -->
+        <div id="deduct-fields" class="p-3 rounded-xl bg-orange-50 border border-orange-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 text-xs font-bold text-orange-900 cursor-pointer">
+              <input id="tx-use-deduct" type="checkbox" class="w-4 h-4 accent-orange-600 rounded" />
+              <span>ຫັກ % ບິນນີ້</span>
+            </label>
+            <div id="deduct-pct-wrap" class="hidden flex items-center gap-1">
+              <input id="tx-deduct-pct" type="number" step="any" min="0" max="100" value="30"
+                class="w-14 px-2 py-1 rounded-lg border border-orange-300 bg-white text-xs font-bold text-right outline-none focus:ring-2 focus:ring-orange-400" />
+              <span class="text-xs font-bold text-orange-900">%</span>
+            </div>
+          </div>
+
+          <div id="deduct-preview-grid" class="hidden grid grid-cols-3 gap-2 text-xs bg-white p-2 rounded-lg border border-orange-100">
+            <div>
+              <span class="text-[10px] text-stone-400 block">ຍອດເຕັມ</span>
+              <strong id="preview-gross" class="text-stone-800">0</strong>
+            </div>
+            <div>
+              <span class="text-[10px] text-stone-400 block">ຫັກ <span id="preview-pct">30</span>%</span>
+              <strong id="preview-deduct-amt" class="text-rose-600">-0</strong>
+            </div>
+            <div>
+              <span class="text-[10px] text-stone-400 block">ຍອດສຸດທິ</span>
+              <strong id="preview-net" class="text-emerald-700">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible More Details (clean & uncluttered for quick counter entry) -->
+        <details id="tx-more-details" class="rounded-xl border border-stone-200 bg-stone-50/70 group">
+          <summary class="px-3 py-2 cursor-pointer list-none flex items-center justify-between text-xs font-semibold text-stone-600 hover:text-stone-900">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+              <span>ເພີ່ມເຕີມ (ວັນທີ / ໝວດໝູ່ / ໝາຍເຫດ)</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-stone-400 group-open:rotate-180 transition-transform"></i>
+          </summary>
+          <div class="px-3 pb-3 pt-2 border-t border-stone-200/70 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="tx-date" class="block text-[11px] font-medium text-stone-700 mb-1">ວັນທີ</label>
+                <input id="tx-date" type="date" required class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-pine-600" />
+              </div>
+              <div>
+                <label for="tx-category" class="block text-[11px] font-medium text-stone-700 mb-1">ໝວດໝູ່</label>
+                <input id="tx-category" list="tx-cat-list" type="text" placeholder="ເລືອກ ຫຼື ພິມ..." class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-pine-600" />
+                <datalist id="tx-cat-list">
+                  <option value="ຂາຍສິນຄ້າ (ຮັບເງິນຈາກລູກຄ້າ)"></option>
+                  <option value="ເຕີມທຶນ / ເງິນຕັ້ງຕົ້ນ"></option>
+                  <option value="ຊື້ວັດຖຸດິບ"></option>
+                  <option value="ຊື້ສິນຄ້າ"></option>
+                  <option value="ນ້ຳກ້ອນ / ແກັສ / ເຄື່ອງປຸງ"></option>
+                  <option value="ຄ່າຖົງ / ກ່ອງ / ແກ້ວ / ຫຼອດ"></option>
+                  <option value="ຄ່າໄຟ / ຄ່ານ້ຳ / ຄ່າເນັດ"></option>
+                  <option value="ຄ່າແຮງງານ / ພະນັກງານ"></option>
+                  <option value="ອື່ນໆ"></option>
+                </datalist>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="tx-source" class="block text-[10px] font-medium text-stone-700 mb-1">ແຫຼ່ງເງິນ</label>
+                <select id="tx-source" class="w-full px-2 py-1.5 rounded-lg border border-stone-300 bg-white text-xs outline-none focus:ring-2 focus:ring-pine-600">
+                  <option value="ເງິນສົດໃນເກ๊ะ">ເງິນສົດໃນເກ๊ะ</option>
+                  <option value="ບັນຊີໂອນ">ບັນຊີໂອນ</option>
+                  <option value="ເງິນສ່ວນຕົວ">ເງິນສ່ວນຕົວ</option>
+                </select>
+              </div>
+              <div>
+                <label for="tx-actual-curr" class="block text-[10px] font-medium text-stone-700 mb-1">ສະກຸນເງິນ</label>
+                <select id="tx-actual-curr" class="w-full px-2 py-1.5 rounded-lg border border-stone-300 bg-white text-xs outline-none focus:ring-2 focus:ring-pine-600">
+                  <option value="ກີບ (LAK)">ກີບ (LAK)</option>
+                  <option value="ບາດ (THB)">ບາດ (THB)</option>
+                </select>
+              </div>
+              <div>
+                <label for="tx-staff" class="block text-[10px] font-medium text-stone-700 mb-1">ຜູ້ເຮັດລາຍການ</label>
+                <input id="tx-staff" type="text" placeholder="ຊື່" class="w-full px-2 py-1.5 rounded-lg border border-stone-300 bg-white text-xs outline-none focus:ring-2 focus:ring-pine-600" />
+              </div>
+            </div>
+            <div>
+              <label for="tx-notes" class="block text-[11px] font-medium text-stone-700 mb-1">ໝາຍເຫດ</label>
+              <input id="tx-notes" type="text" placeholder="ເຊັ່ນ: ຫຼຸດໃຫ້ລູກຄ້າປະຈຳ, ຊື້ເພີ່ມດ່ວນ" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-pine-600" />
+            </div>
+          </div>
+        </details>
+
         <div class="flex gap-2 pt-1">
-          <button type="button" onclick="closeModal('tx-modal')" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-50">ຍົກເລີກ</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-sm font-semibold">ບັນທຶກລາຍການ</button>
+          <button type="button" onclick="closeModal('tx-modal')" class="px-4 py-3 rounded-xl border border-stone-300 text-stone-700 text-sm font-semibold hover:bg-stone-50">ຍົກເລີກ</button>
+          <button type="submit" id="tx-submit-btn" class="flex-1 py-3 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-sm font-bold shadow-sm active:scale-95 transition">ບັນທຶກຮັບເງິນ</button>
         </div>
       </form>
     </div>
@@ -758,8 +1096,28 @@
           <input id="set-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec"
             class="w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white text-xs outline-none focus:ring-2 focus:ring-emerald-600" />
           <p class="text-[11px] text-emerald-800">ວາງ URL ທີ່ລົງທ້າຍດ້ວຍ <strong>/exec</strong> ເພື່ອສົ່ງຂໍ້ມູນຂຶ້ນ Google Sheets ອັດຕະໂນມັດ</p>
-          <button type="button" id="push-all-btn" class="w-full py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
-            ☁️ ສົ່ງຂໍ້ມູນເດີມໃນເຄື່ອງນີ້ຂຶ້ນ Sheet
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" id="pull-all-btn" class="w-full py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+              🔄 ດຶງຂໍ້ມູນລ່າສຸດຈາກ Sheet
+            </button>
+            <button type="button" id="push-all-btn" class="w-full py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+              ☁️ ສົ່ງຂໍ້ມູນທັງໝົດຂຶ້ນ Sheet
+            </button>
+          </div>
+          <p id="last-sync-info" class="text-[11px] text-emerald-700/90"></p>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-200/70">
+            <button type="button" id="export-json-btn"
+              class="py-2 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-semibold hover:bg-emerald-100 transition">
+              💾 ສຳຮອງຂໍ້ມູນ (.json)
+            </button>
+            <label class="py-2 rounded-lg bg-white border border-sky-300 text-sky-800 text-xs font-semibold hover:bg-sky-100 transition text-center cursor-pointer">
+              📂 ນຳເຂົ້າຂໍ້ມູນ (.json)
+              <input id="import-json-input" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+          <button type="button" id="restore-snapshot-btn"
+            class="w-full py-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition">
+            📥 ດຶງຍອດເກົ່າຈາກຮູບ (23/12/2026)
           </button>
         </div>
         <div class="pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
@@ -803,6 +1161,30 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CANCEL BILL ==================== -->
+  <div id="cancel-tx-modal" class="hidden fixed inset-0 z-[60] bg-stone-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden fade-in border border-rose-100">
+      <div class="px-5 py-4 bg-rose-600 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="ban" class="w-4 h-4"></i><span>ຍົກເລີກບິນ</span></h3>
+        <button type="button" onclick="closeModal('cancel-tx-modal')" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="cancel-tx-form" class="p-5 space-y-4">
+        <input type="hidden" id="cancel-tx-id" />
+        <div id="cancel-tx-info" class="text-xs text-stone-700 bg-stone-50 border border-stone-200 rounded-xl p-3 leading-relaxed"></div>
+        <div>
+          <label for="cancel-tx-reason" class="block text-xs font-medium text-stone-700 mb-1">ເຫດຜົນການຍົກເລີກ (ຖ້າມີ)</label>
+          <input id="cancel-tx-reason" type="text" placeholder="ເຊັ່ນ: ລູກຄ້າຍົກເລີກ, ຄີບິນຜິດ"
+            class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <p class="text-[11px] text-stone-500">ບິນທີ່ຍົກເລີກຈະຍັງຢູ່ໃນປະຫວັດ ແຕ່ຈະບໍ່ຖືກນັບລວມໃນຍອດຂາຍ, ລາຍຈ່າຍ ແລະ ເງິນສົດຄົງເຫຼືອ (ສາມາດກູ້ຄືນໄດ້)</p>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('cancel-tx-modal')" class="flex-1 py-2.5 rounded-xl border border-stone-300 text-stone-700 text-sm font-medium hover:bg-stone-50">ປິດ</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">ຢືນຢັນຍົກເລີກ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-24 md:bottom-6 right-4 left-4 md:left-auto z-50 md:w-auto max-w-sm bg-stone-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm flex items-center gap-2.5 fade-in">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
@@ -812,6 +1194,8 @@
   <script>
     // *** ຄົງຊື່ STORAGE_KEY ເດີມໄວ້ 100% ເພື່ອບໍ່ໃຫ້ຂໍ້ມູນທີ່ຄີໃສ່ເມື່ອຄືນຫາຍ ***
     const STORAGE_KEY = 'lao_shop_accounting_v3_deduct30';
+    // *** ວາງລິ້ງ Google Apps Script (/exec) ໄວ້ບ່ອນນີ້ຖ້າຢາກໃຫ້ເຄື່ອງໝູ່ເຊື່ອມອັດຕະໂນມັດເລີຍ ***
+    const DEFAULT_GAS_URL = '';
 
     function safeIcons() {
       if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
@@ -836,11 +1220,12 @@
           shopName: 'ຮ້ານເມືອງນາຍ',
           currency: 'LAK',
           defaultDeductPercent: 30,
-          gasUrl: ''
+          gasUrl: DEFAULT_GAS_URL || ''
         },
         transactions: [],
         receivables: [],
-        waHistory: []
+        waHistory: [],
+        cashReconcile: {}
       };
     }
 
@@ -848,6 +1233,7 @@
     let paymentChart = null;
     let arFilter = 'all';
     let tempCurrency = state.settings.currency;
+    let waMode = 'short';
     let pendingConfirmAction = null;
 
     function loadState() {
@@ -857,10 +1243,11 @@
           const parsed = JSON.parse(raw);
           if (!parsed.settings) parsed.settings = {};
           if (parsed.settings.defaultDeductPercent === undefined) parsed.settings.defaultDeductPercent = 30;
-          if (!parsed.settings.gasUrl) parsed.settings.gasUrl = '';
+          if (!parsed.settings.gasUrl) parsed.settings.gasUrl = DEFAULT_GAS_URL || '';
           if (!Array.isArray(parsed.transactions)) parsed.transactions = [];
           if (!Array.isArray(parsed.receivables)) parsed.receivables = [];
           if (!Array.isArray(parsed.waHistory)) parsed.waHistory = [];
+          if (!parsed.cashReconcile || typeof parsed.cashReconcile !== 'object') parsed.cashReconcile = {};
           return parsed;
         }
       } catch (e) {}
@@ -869,6 +1256,32 @@
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function txTypeLabel(type) {
+      if (type === 'income') return 'ລາຍຮັບ (ຂາຍສິນຄ້າ)';
+      if (type === 'debt_paid') return 'ຮັບຊຳລະໜີ້ເກົ່າ';
+      if (type === 'expense') return 'ລາຍຈ່າຍ';
+      if (type === 'capital') return 'ເຕີມທຶນ';
+      if (type === 'deposit_to_bank') return 'ຝາກເງິນສົດເຂົ້າບັນຊີ';
+      if (type === 'owner_draw') return 'ເບີກໃຊ້ສ່ວນຕົວ';
+      return type;
+    }
+
+    function txTypeBadgeHTML(tx) {
+      if (tx.cancelled) {
+        return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-stone-100 text-stone-500">${txTypeLabel(tx.type)}</span>`;
+      }
+      if (tx.type === 'income') return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">ລາຍຮັບ</span>`;
+      if (tx.type === 'debt_paid') return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700">ຮັບໜີ້ເກົ່າ</span>`;
+      if (tx.type === 'capital') return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700">ເຕີມທຶນ</span>`;
+      if (tx.type === 'deposit_to_bank') return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700">ຝາກທະນາຄານ</span>`;
+      if (tx.type === 'owner_draw') return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800">ເບີກສ່ວນຕົວ</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700">ລາຍຈ່າຍ</span>`;
+    }
+
+    function isInflowType(type) {
+      return type === 'income' || type === 'debt_paid' || type === 'capital';
     }
 
     function methodTextForSheet(method) {
@@ -880,8 +1293,23 @@
     }
 
     // ==================== GOOGLE SHEETS SYNC (APPS SCRIPT) ====================
+    let isSyncing = false;
+    function getGasUrl() {
+      return ((state.settings && state.settings.gasUrl) || DEFAULT_GAS_URL || '').trim();
+    }
+
+    function setSyncInfoText(text) {
+      const el = document.getElementById('last-sync-info');
+      if (el) el.textContent = text;
+    }
+
+    function setHeaderPullSpin(spinning) {
+      const icon = document.getElementById('header-pull-icon');
+      if (icon) icon.classList.toggle('animate-spin', spinning);
+    }
+
     async function syncToGoogleSheets(payload) {
-      const url = (state.settings.gasUrl || '').trim();
+      const url = getGasUrl();
       if (!url || !url.startsWith('http')) return false;
       try {
         await fetch(url, {
@@ -890,10 +1318,102 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
+        // Also send full snapshot when mutating data so other devices get exact 2-way sync
+        if (payload && payload.action && payload.action !== 'saveFullState') {
+          await pushFullStateToSheet(true);
+        }
         return true;
       } catch (err) {
         console.warn('Google Sheets sync warning:', err);
         return false;
+      }
+    }
+
+    async function pushFullStateToSheet(silent = false) {
+      const url = getGasUrl();
+      if (!url || !url.startsWith('http')) {
+        if (!silent) showToast('ກະລຸນາວາງ URL ຂອງ Google Apps Script ກ່ອນ');
+        return false;
+      }
+      try {
+        const snapshot = {
+          shopName: state.settings.shopName,
+          currency: state.settings.currency,
+          defaultDeductPercent: state.settings.defaultDeductPercent,
+          transactions: state.transactions,
+          receivables: state.receivables,
+          waHistory: state.waHistory,
+          cashReconcile: state.cashReconcile,
+          updatedAt: new Date().toISOString()
+        };
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveFullState', state: snapshot })
+        });
+        const now = new Date();
+        setSyncInfoText(`ອັບເດດຂຶ້ນ Sheet ຫຼ້າສຸດ: ${now.toLocaleTimeString('lo-LA')}`);
+        return true;
+      } catch (err) {
+        console.warn('pushFullState warning:', err);
+        if (!silent) showToast('ສົ່ງຂໍ້ມູນຂຶ້ນ Sheet ບໍ່ສຳເລັດ');
+        return false;
+      }
+    }
+
+    async function pullFromGoogleSheets(silent = false) {
+      const url = getGasUrl();
+      if (!url || !url.startsWith('http')) {
+        if (!silent) showToast('ກະລຸນາໃສ່ລິ້ງ Google Apps Script (/exec) ໃນຕັ້ງຄ່າກ່ອນ');
+        return false;
+      }
+      if (isSyncing) return false;
+      isSyncing = true;
+      setHeaderPullSpin(true);
+      try {
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}action=getAll&t=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || 'Invalid response');
+        }
+        const remote = data.state || {};
+        const hasRemoteData =
+          (Array.isArray(remote.transactions) && remote.transactions.length > 0) ||
+          (Array.isArray(remote.receivables) && remote.receivables.length > 0) ||
+          (Array.isArray(remote.waHistory) && remote.waHistory.length > 0);
+
+        if (hasRemoteData) {
+          if (remote.shopName) state.settings.shopName = remote.shopName;
+          if (remote.currency) state.settings.currency = remote.currency;
+          if (remote.defaultDeductPercent !== undefined) state.settings.defaultDeductPercent = remote.defaultDeductPercent;
+          state.transactions = Array.isArray(remote.transactions) ? remote.transactions : [];
+          state.receivables = Array.isArray(remote.receivables) ? remote.receivables : [];
+          state.waHistory = Array.isArray(remote.waHistory) ? remote.waHistory : [];
+          state.cashReconcile = (remote.cashReconcile && typeof remote.cashReconcile === 'object') ? remote.cashReconcile : {};
+          saveState();
+          renderAll();
+          generateWaMessage();
+          const now = new Date();
+          setSyncInfoText(`ດຶງຂໍ້ມູນລ່າສຸດ: ${now.toLocaleTimeString('lo-LA')}`);
+          if (!silent) showToast(`ດຶງຂໍ້ມູນສຳເລັດ (${state.transactions.length} ລາຍການ)`);
+          return true;
+        } else {
+          if (!silent) showToast('ຍັງບໍ່ມີຂໍ້ມູນໃນ Sheet — ກົດ “ສົ່ງຂໍ້ມູນທັງໝົດຂຶ້ນ Sheet” ກ່ອນ');
+          return false;
+        }
+      } catch (err) {
+        console.warn('Pull from Google Sheets failed:', err);
+        if (!silent) showToast('ດຶງຂໍ້ມູນບໍ່ສຳເລັດ — ກວດສອບໂຄ້ດ Apps Script / Deploy ໃໝ່');
+        return false;
+      } finally {
+        isSyncing = false;
+        setHeaderPullSpin(false);
       }
     }
 
@@ -902,7 +1422,7 @@
         action,
         date: fmtDate(tx.date),
         id: tx.id,
-        type: tx.type === 'income' ? 'ລາຍຮັບ' : 'ລາຍຈ່າຍ',
+        type: txTypeLabel(tx.type),
         category: tx.category || '',
         description: tx.desc || '',
         channel: tx.method,
@@ -913,7 +1433,12 @@
         deductPercent: getTxDeductPct(tx),
         deductAmount: getTxDeductAmt(tx),
         amount: getTxNet(tx),
-        note: tx.notes || ''
+        note: tx.notes || '',
+        moneySource: tx.moneySource || (tx.method === 'transfer' ? 'ບັນຊີໂອນ' : 'ເງິນສົດໃນເກ๊ะ'),
+        actualCurrency: tx.actualCurrency || (state.settings.currency === 'THB' ? 'ບາດ (THB)' : 'ກີບ (LAK)'),
+        status: tx.cancelled ? 'ຍົກເລີກບິນ' : 'ປົກກະຕິ',
+        cancelReason: tx.cancelReason || tx.notes || '',
+        staff: tx.staff || ''
       };
     }
 
@@ -1055,12 +1580,32 @@
     function computeTotals() {
       const today = getTodayISO();
       let todayInc = 0, todayExp = 0, totalInc = 0, totalExp = 0;
+
+      let todayDebtPaidCash = 0, todayDebtPaidTransfer = 0;
+      let totalDebtPaidCash = 0, totalDebtPaidTransfer = 0;
+
+      let todayCapCash = 0, todayCapTransfer = 0;
+      let totalCapCash = 0, totalCapTransfer = 0;
+      let todayDepToBank = 0, totalDepToBank = 0;
+      let todayDrawCash = 0, todayDrawTransfer = 0;
+      let totalDrawCash = 0, totalDrawTransfer = 0;
+
       let todayGross = 0, totalGross = 0;
       let todayDeduct = 0, totalDeduct = 0, todayDeductCount = 0;
-      let todayCash = 0, todayTransfer = 0, todayCredit = 0;
-      let totalCash = 0, totalTransfer = 0, totalCredit = 0;
-      let todayExpCash = 0, todayExpTransfer = 0, todayExpCredit = 0;
-      let totalExpCash = 0, totalExpTransfer = 0, totalExpCredit = 0;
+
+      let todayCash = 0, todayTransfer = 0;
+      let totalCash = 0, totalTransfer = 0;
+      let todayExpCash = 0, todayExpTransfer = 0;
+      let totalExpCash = 0, totalExpTransfer = 0;
+
+      let todayCredit = 0, totalCredit = 0;
+      let todayExpCredit = 0, totalExpCredit = 0;
+
+      let todayCancelCount = 0, todayCancelAmt = 0;
+      let totalCancelCount = 0, totalCancelAmt = 0;
+
+      const todayExpByCat = {};
+      const todayCancelledList = [];
 
       state.transactions.forEach(t => {
         const net = getTxNet(t);
@@ -1068,58 +1613,71 @@
         const ded = getTxDeductAmt(t);
         const pct = getTxDeductPct(t);
         const isToday = t.date === today;
+        const isDebtPayment = (t.type === 'debt_paid' || t.category === 'ຮັບຊຳລະໜີ້');
+
+        if (t.cancelled) {
+          totalCancelCount++;
+          totalCancelAmt += net;
+          if (isToday) {
+            todayCancelCount++;
+            todayCancelAmt += net;
+            todayCancelledList.push(t);
+          }
+          return;
+        }
+
+        const cAmt = t.method === 'cash' ? net : (t.method === 'split' ? (Number(t.cashAmount) || 0) : 0);
+        const trAmt = t.method === 'transfer' ? net : (t.method === 'split' ? (Number(t.transferAmount) || 0) : 0);
+
+        if (t.type === 'capital') {
+          totalCapCash += cAmt; totalCapTransfer += trAmt;
+          if (isToday) { todayCapCash += cAmt; todayCapTransfer += trAmt; }
+          return;
+        }
+
+        if (t.type === 'deposit_to_bank') {
+          totalDepToBank += net;
+          if (isToday) todayDepToBank += net;
+          return;
+        }
+
+        if (t.type === 'owner_draw') {
+          totalDrawCash += cAmt; totalDrawTransfer += trAmt;
+          if (isToday) { todayDrawCash += cAmt; todayDrawTransfer += trAmt; }
+          return;
+        }
+
+        if (isDebtPayment) {
+          totalDebtPaidCash += cAmt; totalDebtPaidTransfer += trAmt;
+          if (isToday) { todayDebtPaidCash += cAmt; todayDebtPaidTransfer += trAmt; }
+          return;
+        }
 
         if (t.type === 'income') {
-          totalInc += net;
-          totalGross += gross;
-          totalDeduct += ded;
-          if (isToday) {
-            todayInc += net;
-            todayGross += gross;
-            todayDeduct += ded;
-            if (pct > 0 && ded > 0) todayDeductCount++;
-          }
-
-          if (t.method === 'cash') {
-            totalCash += net;
-            if (isToday) todayCash += net;
-          } else if (t.method === 'transfer') {
-            totalTransfer += net;
-            if (isToday) todayTransfer += net;
-          } else if (t.method === 'credit') {
+          if (t.method === 'credit') {
             totalCredit += net;
             if (isToday) todayCredit += net;
-          } else if (t.method === 'split') {
-            const c = Number(t.cashAmount) || 0;
-            const tr = Number(t.transferAmount) || 0;
-            totalCash += c;
-            totalTransfer += tr;
+          } else {
+            totalInc += net; totalGross += gross; totalDeduct += ded;
+            totalCash += cAmt; totalTransfer += trAmt;
             if (isToday) {
-              todayCash += c;
-              todayTransfer += tr;
+              todayInc += net; todayGross += gross; todayDeduct += ded;
+              todayCash += cAmt; todayTransfer += trAmt;
+              if (pct > 0 && ded > 0) todayDeductCount++;
             }
           }
         } else {
-          totalExp += net;
-          if (isToday) todayExp += net;
-
-          if (t.method === 'cash') {
-            totalExpCash += net;
-            if (isToday) todayExpCash += net;
-          } else if (t.method === 'transfer') {
-            totalExpTransfer += net;
-            if (isToday) todayExpTransfer += net;
-          } else if (t.method === 'credit') {
+          if (t.method === 'credit') {
             totalExpCredit += net;
             if (isToday) todayExpCredit += net;
-          } else if (t.method === 'split') {
-            const c = Number(t.cashAmount) || 0;
-            const tr = Number(t.transferAmount) || 0;
-            totalExpCash += c;
-            totalExpTransfer += tr;
+          } else {
+            totalExp += net;
+            totalExpCash += cAmt; totalExpTransfer += trAmt;
             if (isToday) {
-              todayExpCash += c;
-              todayExpTransfer += tr;
+              todayExp += net;
+              todayExpCash += cAmt; todayExpTransfer += trAmt;
+              const cat = (t.category || 'ບໍ່ລະບຸໝວດໝູ່').trim();
+              todayExpByCat[cat] = (todayExpByCat[cat] || 0) + net;
             }
           }
         }
@@ -1133,19 +1691,45 @@
         if (rem > 0.001) openCount++;
       });
 
+      const todayDebtCollectedTx = todayDebtPaidCash + todayDebtPaidTransfer;
+      const totalDebtCollectedTx = totalDebtPaidCash + totalDebtPaidTransfer;
+      const todayCapTotal = todayCapCash + todayCapTransfer;
+      const todayDrawTotal = todayDrawCash + todayDrawTransfer;
+
+      const todayCashNet = (todayCash + todayDebtPaidCash + todayCapCash) - (todayExpCash + todayDrawCash + todayDepToBank);
+      const totalCashNet = (totalCash + totalDebtPaidCash + totalCapCash) - (totalExpCash + totalDrawCash + totalDepToBank);
+      const todayTransferNet = (todayTransfer + todayDebtPaidTransfer + todayCapTransfer + todayDepToBank) - (todayExpTransfer + todayDrawTransfer);
+      const totalTransferNet = (totalTransfer + totalDebtPaidTransfer + totalCapTransfer + totalDepToBank) - (totalExpTransfer + totalDrawTransfer);
+
+      const recToday = (state.cashReconcile && state.cashReconcile[today]) ? state.cashReconcile[today] : {};
+      const recOpening = Number(recToday.opening) || 0;
+      const recActualRaw = recToday.actual;
+      const recHasActual = recActualRaw !== undefined && recActualRaw !== '' && recActualRaw !== null;
+      const recActual = recHasActual ? Number(recActualRaw) : null;
+      const recExpected = recOpening + todayCashNet;
+      const recVariance = recHasActual ? (recActual - recExpected) : null;
+
       return {
         todayInc, todayExp, todayProfit: todayInc - todayExp,
         totalInc, totalExp, netProfit: totalInc - totalExp,
+        todaySalesInc: todayInc, totalSalesInc: totalInc,
+        todayDebtPaidCash, todayDebtPaidTransfer, todayDebtCollectedTx,
+        totalDebtPaidCash, totalDebtPaidTransfer, totalDebtCollectedTx,
+        todayCapCash, todayCapTransfer, todayCapTotal,
+        todayDepToBank, totalDepToBank,
+        todayDrawCash, todayDrawTransfer, todayDrawTotal,
         todayGross, totalGross, todayDeduct, totalDeduct, todayDeductCount,
         todayCash, todayTransfer, todayCredit,
         totalCash, totalTransfer, totalCredit,
         todayExpCash, todayExpTransfer, todayExpCredit,
         totalExpCash, totalExpTransfer, totalExpCredit,
-        todayCashNet: todayCash - todayExpCash,
-        totalCashNet: totalCash - totalExpCash,
-        todayTransferNet: todayTransfer - todayExpTransfer,
-        totalTransferNet: totalTransfer - totalExpTransfer,
-        debtOwed, debtCollected, openCount
+        todayCashNet, totalCashNet,
+        todayTransferNet, totalTransferNet,
+        todayCancelCount, todayCancelAmt, todayCancelledList,
+        totalCancelCount, totalCancelAmt,
+        todayExpByCat,
+        debtOwed, debtCollected, openCount,
+        recOpening, recExpected, recActual, recHasActual, recVariance
       };
     }
 
@@ -1166,11 +1750,54 @@
       safeIcons();
     }
 
+    function renderCashReconcile(t) {
+      const openEl = document.getElementById('rec-opening-input');
+      const actEl = document.getElementById('rec-actual-input');
+      if (!openEl || !actEl) return;
+      if (document.activeElement !== openEl) openEl.value = t.recOpening ? t.recOpening : '';
+      if (document.activeElement !== actEl) actEl.value = t.recHasActual ? t.recActual : '';
+      document.getElementById('rec-expected-val').textContent = fmtMoney(t.recExpected);
+      const varEl = document.getElementById('rec-variance-val');
+      const badgeEl = document.getElementById('rec-status-badge');
+      if (!t.recHasActual) {
+        varEl.textContent = '-';
+        varEl.className = 'text-sm sm:text-base font-bold text-stone-500 mt-0.5';
+        badgeEl.textContent = 'ລໍຖ້ານັບເງິນ';
+        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-stone-100 text-stone-600';
+      } else if (Math.abs(t.recVariance) < 0.01) {
+        varEl.textContent = fmtMoney(0);
+        varEl.className = 'text-sm sm:text-base font-bold text-emerald-700 mt-0.5';
+        badgeEl.textContent = 'ຕົງກັນ ✓';
+        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      } else if (t.recVariance > 0) {
+        varEl.textContent = '+' + fmtMoney(t.recVariance);
+        varEl.className = 'text-sm sm:text-base font-bold text-sky-700 mt-0.5';
+        badgeEl.textContent = 'ເງິນເກີນ';
+        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800';
+      } else {
+        varEl.textContent = fmtMoney(t.recVariance);
+        varEl.className = 'text-sm sm:text-base font-bold text-rose-600 mt-0.5';
+        badgeEl.textContent = 'ເງິນຂາດ !';
+        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700';
+      }
+      const hint = document.getElementById('rec-formula-hint');
+      if (hint) {
+        hint.innerHTML = `<span>ທອນ: ${fmtNum(t.recOpening)}</span><span>+ ຂາຍສົດ: ${fmtNum(t.todayCash)}</span>${t.todayDebtPaidCash > 0 ? `<span>+ ໜີ້ເກົ່າ: ${fmtNum(t.todayDebtPaidCash)}</span>` : ''}${t.todayCapCash > 0 ? `<span>+ ເຕີມທຶນ: ${fmtNum(t.todayCapCash)}</span>` : ''}<span>− ຈ່າຍສົດ: ${fmtNum(t.todayExpCash)}</span>${t.todayDrawCash > 0 ? `<span>− ເບີກ: ${fmtNum(t.todayDrawCash)}</span>` : ''}${t.todayDepToBank > 0 ? `<span>− ຝາກທະນາຄານ: ${fmtNum(t.todayDepToBank)}</span>` : ''}`;
+      }
+    }
+
     function renderDashboard() {
       const t = computeTotals();
       document.getElementById('dash-today-profit').textContent = fmtMoney(t.todayProfit);
       document.getElementById('dash-today-income').textContent = fmtMoney(t.todayInc);
       document.getElementById('dash-today-expense').textContent = fmtMoney(t.todayExp);
+      const dashCredEl = document.getElementById('dash-today-credit');
+      if (dashCredEl) dashCredEl.textContent = fmtMoney(t.todayCredit);
+      const dashDebtPaidEl = document.getElementById('dash-today-debt-paid');
+      if (dashDebtPaidEl) dashDebtPaidEl.textContent = fmtMoney(t.todayDebtCollectedTx);
+      const capDrawEl = document.getElementById('dash-today-cap-draw');
+      if (capDrawEl) capDrawEl.textContent = `ເຕີມທຶນ: ${fmtNum(t.todayCapTotal)} • ເບີກ: ${fmtNum(t.todayDrawTotal)}`;
+      renderCashReconcile(t);
 
       document.getElementById('kpi-today-income').textContent = fmtMoney(t.todayInc);
       document.getElementById('kpi-total-income').textContent = `ສະສົມ: ${fmtMoney(t.totalInc)}`;
@@ -1179,9 +1806,9 @@
       document.getElementById('kpi-today-profit').textContent = fmtMoney(t.todayProfit);
       document.getElementById('kpi-net-profit').textContent = `ສະສົມ: ${fmtMoney(t.netProfit)}`;
       document.getElementById('kpi-total-debt').textContent = fmtMoney(t.debtOwed);
-      document.getElementById('kpi-debt-count').textContent = `${t.openCount} ລາຍການຍັງບໍ່ປິດຍອດ`;
+      document.getElementById('kpi-debt-count').textContent = `${t.openCount} ລາຍການ`;
 
-      document.getElementById('deduct-bill-count-badge').textContent = `${t.todayDeductCount} ບິນທີ່ຫັກ % ວັນນີ້`;
+      document.getElementById('deduct-bill-count-badge').textContent = `${t.todayDeductCount} ບິນ`;
       document.getElementById('ded-gross-today').textContent = fmtMoney(t.todayGross);
       document.getElementById('ded-gross-total').textContent = `ສະສົມ: ${fmtMoney(t.totalGross)}`;
       document.getElementById('ded-amt-today').textContent = '-' + fmtMoney(t.todayDeduct);
@@ -1190,13 +1817,20 @@
       document.getElementById('ded-net-total').textContent = `ສະສົມ: ${fmtMoney(t.totalInc)}`;
 
       document.getElementById('ch-cash-today').textContent = fmtMoney(t.todayCashNet);
-      document.getElementById('ch-cash-breakdown').textContent = `ຮັບ: ${fmtNum(t.todayCash)} • ຈ່າຍ: -${fmtNum(t.todayExpCash)}`;
+      document.getElementById('ch-cash-breakdown').textContent = `ຂາຍສົດ: ${fmtNum(t.todayCash)}${t.todayDebtPaidCash > 0 ? ' + ໜີ້ເກົ່າ: ' + fmtNum(t.todayDebtPaidCash) : ''} • ຈ່າຍ: -${fmtNum(t.todayExpCash)}`;
       document.getElementById('ch-cash-total').textContent = `ສະສົມຄົງເຫຼືອ: ${fmtMoney(t.totalCashNet)}`;
       document.getElementById('ch-transfer-today').textContent = fmtMoney(t.todayTransferNet);
-      document.getElementById('ch-transfer-breakdown').textContent = `ຮັບ: ${fmtNum(t.todayTransfer)} • ຈ່າຍ: -${fmtNum(t.todayExpTransfer)}`;
+      document.getElementById('ch-transfer-breakdown').textContent = `ຂາຍໂອນ: ${fmtNum(t.todayTransfer)}${t.todayDebtPaidTransfer > 0 ? ' + ໜີ້ເກົ່າ: ' + fmtNum(t.todayDebtPaidTransfer) : ''} • ຈ່າຍ: -${fmtNum(t.todayExpTransfer)}`;
       document.getElementById('ch-transfer-total').textContent = `ສະສົມຄົງເຫຼືອ: ${fmtMoney(t.totalTransferNet)}`;
       document.getElementById('ch-credit-today').textContent = fmtMoney(t.todayCredit);
-      document.getElementById('ch-credit-total').textContent = `ສະສົມທັງໝົດ: ${fmtMoney(t.totalCredit)}`;
+      document.getElementById('ch-credit-total').textContent = `ສະສົມຕິດໜີ້: ${fmtMoney(t.totalCredit)}`;
+      const chExpCredEl = document.getElementById('ch-exp-credit');
+      if (chExpCredEl) chExpCredEl.textContent = `ລາຍຈ່າຍຄ້າງຈ່າຍ: ${fmtMoney(t.totalExpCredit)} (ວັນນີ້ ${fmtNum(t.todayExpCredit)})`;
+
+      document.getElementById('cancel-count-today').textContent = `${t.todayCancelCount} ບິນ`;
+      document.getElementById('cancel-amt-today').textContent = fmtMoney(t.todayCancelAmt);
+      document.getElementById('cancel-count-total').textContent = `ສະສົມ: ${t.totalCancelCount} ບິນ`;
+      document.getElementById('cancel-amt-total').textContent = `ລວມ: ${fmtMoney(t.totalCancelAmt)}`;
 
       document.getElementById('nav-ar-badge').textContent = t.openCount;
       document.getElementById('mobile-ar-dot').classList.toggle('hidden', t.openCount === 0);
@@ -1241,13 +1875,15 @@
       document.getElementById('recent-tx-tbody').innerHTML = state.transactions.slice(0, 6).map(tx => {
         const pct = getTxDeductPct(tx);
         const dedTag = pct > 0 ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 text-[10px] font-bold">-${pct}%</span>` : '';
+        const cancelTag = tx.cancelled ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">ຍົກເລີກ</span>` : (tx.method === 'credit' ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">ແຍກໜີ້</span>` : '');
+        const amtClass = tx.cancelled ? 'text-stone-400 line-through' : (isInflowType(tx.type) ? 'text-emerald-700' : 'text-rose-600');
         return `
-          <tr class="hover:bg-stone-50">
+          <tr class="hover:bg-stone-50 ${tx.cancelled ? 'bg-rose-50/40' : ''}">
             <td class="px-3 py-2.5 text-xs text-stone-500 whitespace-nowrap">${fmtDate(tx.date)}</td>
-            <td class="px-3 py-2.5 font-medium text-stone-800">${tx.desc}${dedTag}</td>
+            <td class="px-3 py-2.5 font-medium ${tx.cancelled ? 'text-stone-400 line-through' : 'text-stone-800'}">${tx.desc}${dedTag}${cancelTag}</td>
             <td class="px-3 py-2.5 whitespace-nowrap">${methodBadgeHTML(tx)}</td>
-            <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap ${tx.type === 'income' ? 'text-emerald-700' : 'text-rose-600'}">
-              ${tx.type === 'income' ? '+' : '-'}${fmtMoney(tx.amount)}
+            <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap ${amtClass}">
+              ${tx.type === 'deposit_to_bank' ? '⇄ ' : (isInflowType(tx.type) ? '+' : '-')}${fmtMoney(tx.amount)}
             </td>
           </tr>
         `;
@@ -1256,19 +1892,47 @@
 
     function renderTransactions() {
       const q = (document.getElementById('tx-search').value || '').toLowerCase();
+      const fDate = document.getElementById('tx-filter-date')?.value || '';
       const fType = document.getElementById('tx-filter-type').value;
       const fMethod = document.getElementById('tx-filter-method').value;
       const fDeduct = document.getElementById('tx-filter-deduct').value;
+      const fStatus = document.getElementById('tx-filter-status')?.value || 'all';
 
       const list = state.transactions.filter(tx => {
+        if (fDate && tx.date !== fDate) return false;
         if (fType !== 'all' && tx.type !== fType) return false;
         if (fMethod !== 'all' && tx.method !== fMethod) return false;
         const pct = getTxDeductPct(tx);
         if (fDeduct === 'deducted' && pct <= 0) return false;
         if (fDeduct === 'normal' && pct > 0) return false;
-        if (q && !(tx.desc + ' ' + (tx.category || '') + ' ' + (tx.notes || '')).toLowerCase().includes(q)) return false;
+        if (fStatus === 'active' && tx.cancelled) return false;
+        if (fStatus === 'cancelled' && !tx.cancelled) return false;
+        if (q && !(tx.desc + ' ' + (tx.category || '') + ' ' + (tx.notes || '') + ' ' + (tx.cancelReason || '')).toLowerCase().includes(q)) return false;
         return true;
       });
+
+      // Compute summary for the currently filtered list (separating credit/debt)
+      let fInc = 0, fExp = 0, fCreditInc = 0, fCreditExp = 0;
+      list.forEach(tx => {
+        if (tx.cancelled) return;
+        const net = getTxNet(tx);
+        if (tx.type === 'income') {
+          if (tx.method === 'credit') fCreditInc += net;
+          else fInc += net;
+        } else if (tx.type === 'expense') {
+          if (tx.method === 'credit') fCreditExp += net;
+          else fExp += net;
+        }
+      });
+      const sumBar = document.getElementById('tx-summary-bar');
+      if (sumBar) {
+        sumBar.innerHTML = `
+          <span><strong>${list.length}</strong> ລາຍການ</span>
+          <span class="text-emerald-700">ຮັບຈິງ: <strong>+${fmtMoney(fInc)}</strong></span>
+          <span class="text-rose-600">ຈ່າຍຈິງ: <strong>-${fmtMoney(fExp)}</strong></span>
+          ${(fCreditInc > 0 || fCreditExp > 0) ? `<span class="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">ຕິດໜີ້(ແຍກ): ${fmtMoney(fCreditInc)}${fCreditExp > 0 ? ' / ຄ້າງຈ່າຍ: ' + fmtMoney(fCreditExp) : ''}</span>` : ''}
+        `;
+      }
 
       const tbody = document.getElementById('tx-table-tbody');
       if (list.length === 0) {
@@ -1280,28 +1944,43 @@
         const gross = getTxGross(tx);
         const pct = getTxDeductPct(tx);
         const dedAmt = getTxDeductAmt(tx);
+        const isCredit = tx.method === 'credit';
         const deductCol = pct > 0
           ? `<div class="text-xs leading-tight"><div class="text-stone-500">${fmtNum(gross)}</div><div class="text-rose-600 font-semibold">-${pct}% (-${fmtNum(dedAmt)})</div></div>`
           : `<span class="text-xs text-stone-400">${tx.type === 'income' ? fmtNum(gross) + ' (0%)' : '-'}</span>`;
 
+        const cancelBadge = tx.cancelled
+          ? `<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">ຍົກເລີກ</span>`
+          : '';
+        const debtBadge = (!tx.cancelled && isCredit)
+          ? `<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">ບໍ່ລວມລາຍຮັບ-ຈ່າຍ</span>`
+          : '';
+        const cancelNote = tx.cancelled && tx.cancelReason
+          ? `<p class="text-[11px] text-rose-600 font-medium mt-0.5">ເຫດຜົນ: ${tx.cancelReason}</p>`
+          : '';
+        const amtCls = tx.cancelled ? 'text-stone-400 line-through' : (isCredit ? 'text-amber-700' : (tx.type === 'income' ? 'text-emerald-700' : 'text-rose-600'));
+        const actionBtn = tx.cancelled
+          ? `<button type="button" onclick="restoreTx('${tx.id}')" class="p-1.5 rounded-lg hover:bg-emerald-100 text-emerald-700" title="ກູ້ຄືນບິນ"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>`
+          : `<button type="button" onclick="openCancelTxModal('${tx.id}')" class="p-1.5 rounded-lg hover:bg-orange-100 text-orange-700" title="ຍົກເລີກບິນ"><i data-lucide="ban" class="w-4 h-4"></i></button>`;
+
         return `
-          <tr class="hover:bg-stone-50">
+          <tr class="hover:bg-stone-50 ${tx.cancelled ? 'bg-rose-50/40' : (isCredit ? 'bg-amber-50/30' : '')}">
             <td class="px-3 py-2.5 text-xs text-stone-500 whitespace-nowrap">${fmtDate(tx.date)}</td>
             <td class="px-3 py-2.5 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full text-xs font-medium ${tx.type === 'income' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
-                ${tx.type === 'income' ? 'ລາຍຮັບ' : 'ລາຍຈ່າຍ'}
-              </span>
+              ${txTypeBadgeHTML(tx)}
             </td>
             <td class="px-3 py-2.5">
-              <p class="font-medium text-stone-800">${tx.desc}</p>
+              <p class="font-medium ${tx.cancelled ? 'text-stone-400 line-through' : 'text-stone-800'}">${tx.desc}${cancelBadge}${debtBadge}</p>
               <p class="text-xs text-stone-400">${tx.category || ''}${tx.notes ? ' • ' + tx.notes : ''}</p>
+              ${cancelNote}
             </td>
             <td class="px-3 py-2.5 whitespace-nowrap">${methodBadgeHTML(tx)}</td>
             <td class="px-3 py-2.5 text-right whitespace-nowrap">${deductCol}</td>
-            <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap ${tx.type === 'income' ? 'text-emerald-700' : 'text-rose-600'}">
-              ${tx.type === 'income' ? '+' : '-'}${fmtMoney(tx.amount)}
+            <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap ${amtCls}">
+              ${tx.type === 'deposit_to_bank' ? '⇄ ' : (isInflowType(tx.type) ? '+' : '-')}${fmtMoney(tx.amount)}
             </td>
             <td class="px-3 py-2.5 text-center whitespace-nowrap">
+              ${actionBtn}
               <button type="button" onclick="editTx('${tx.id}')" class="p-1.5 rounded-lg hover:bg-amber-100 text-amber-700" title="ແກ້ໄຂ"><i data-lucide="pencil" class="w-4 h-4"></i></button>
               <button type="button" onclick="deleteTx('${tx.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-rose-600" title="ລົບ"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
             </td>
@@ -1398,6 +2077,7 @@
       document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('tab-active', b.dataset.tab === name));
       document.querySelectorAll('.mobile-nav-tab').forEach(b => b.classList.toggle('mobile-nav-active', b.dataset.tab === name));
       if (name === 'dashboard') renderDashboard();
+      if (name === 'reports') renderReports();
       if (name === 'whatsapp') generateWaMessage();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1477,29 +2157,226 @@
         el.addEventListener('change', updateDeductPreview);
       }
     });
-    document.querySelectorAll('input[name="txType"]').forEach(r => r.addEventListener('change', updateDeductPreview));
+    document.querySelectorAll('input[name="txType"]').forEach(r => r.addEventListener('change', () => {
+      const isEdit = Boolean(document.getElementById('tx-id').value);
+      applyTxTypeUI(r.value, isEdit);
+      if (!isEdit && r.value === 'capital') {
+        document.getElementById('tx-method').value = 'transfer';
+        document.getElementById('tx-source').value = 'ບັນຊີໂອນ';
+        if (!document.getElementById('tx-category').value) {
+          document.getElementById('tx-category').value = 'ເຕີມທຶນ / ເງິນຕັ້ງຕົ້ນ';
+        }
+      }
+      updateDeductPreview();
+    }));
+
+    // ==================== QUICK ENTRY HELPERS (INCOME UX) ====================
+    function updateTxAmountFormatted() {
+      const el = document.getElementById('tx-amount-formatted');
+      if (!el) return;
+      const val = parseFloat(document.getElementById('tx-amount')?.value) || 0;
+      el.textContent = fmtMoney(val);
+    }
+
+    function renderTxQuickAmounts() {
+      const wrap = document.getElementById('tx-quick-amounts');
+      if (!wrap) return;
+      const presets = state.settings.currency === 'THB'
+        ? [50, 100, 200, 500, 1000]
+        : [10000, 20000, 50000, 100000, 200000];
+      wrap.innerHTML = presets.map(v => `
+        <button type="button" data-add-amt="${v}"
+          class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold active:scale-95 transition">
+          +${v.toLocaleString('en-US')}
+        </button>
+      `).join('') + `
+        <button type="button" data-clear-amt="1"
+          class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-600 text-[11px] font-bold active:scale-95 transition">
+          ລ້າງ
+        </button>
+      `;
+      wrap.querySelectorAll('[data-add-amt]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('tx-amount');
+          const cur = parseFloat(inp.value) || 0;
+          inp.value = cur + Number(btn.dataset.addAmt);
+          updateTxAmountFormatted();
+          updateDeductPreview();
+        });
+      });
+      wrap.querySelector('[data-clear-amt]')?.addEventListener('click', () => {
+        const inp = document.getElementById('tx-amount');
+        inp.value = '';
+        updateTxAmountFormatted();
+        updateDeductPreview();
+        inp.focus();
+      });
+    }
+
+    function renderTxDescChips(type) {
+      const wrap = document.getElementById('tx-desc-chips');
+      const hint = document.getElementById('tx-desc-hint');
+      if (!wrap) return;
+      const chips = type === 'expense'
+        ? ['ຊື້ໄກ່', 'ຊື້ນ້ຳມັນ', 'ຊື້ວັດຖຸດິບ', 'ນ້ຳກ້ອນ / ແກັສ', 'ຄ່າຖົງ/ແກ້ວ']
+        : type === 'capital'
+          ? ['ເຕີມທຶນເຂົ້າເກ๊ะ', 'ເງິນຕັ້ງຕົ້ນໃນບັນຊີ']
+          : ['ຂາຍໜ້າຮ້ານ', 'ອໍເດີ້ / ສັ່ງຊື້', 'ເຄື່ອງດື່ມ', 'ອາຫານ / ໄກ່ທອດ'];
+      if (hint) {
+        hint.textContent = type === 'income' ? 'ບໍ່ພິມກໍໄດ້ (ຈະໃສ່ “ຂາຍໜ້າຮ້ານ” ໃຫ້)' : 'ກົດເລືອກໄວ ຫຼື ພິມເອງ';
+      }
+      wrap.innerHTML = chips.map(c => `
+        <button type="button" data-desc-chip="${c}"
+          class="px-2.5 py-1 rounded-full bg-stone-100 hover:bg-pine-50 hover:text-pine-800 hover:border-pine-300 border border-stone-200 text-stone-700 text-[11px] font-medium active:scale-95 transition">
+          ${c}
+        </button>
+      `).join('');
+      wrap.querySelectorAll('[data-desc-chip]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('tx-desc').value = btn.dataset.descChip;
+        });
+      });
+    }
+
+    function syncTxMethodButtonsUI() {
+      const current = txMethodEl.value;
+      const activeStyles = {
+        cash: 'border-emerald-600 bg-emerald-50 text-emerald-800',
+        transfer: 'border-sky-600 bg-sky-50 text-sky-800',
+        split: 'border-indigo-600 bg-indigo-50 text-indigo-800',
+        credit: 'border-amber-600 bg-amber-50 text-amber-800'
+      };
+      document.querySelectorAll('.tx-method-btn').forEach(btn => {
+        const m = btn.dataset.method;
+        const isActive = m === current;
+        btn.className = `tx-method-btn py-2 px-1 rounded-xl border-2 text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-0.5 active:scale-95 transition ${
+          isActive ? activeStyles[m] : 'border-stone-200 bg-white text-stone-600 hover:bg-stone-50'
+        }`;
+      });
+    }
+
+    document.querySelectorAll('.tx-method-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        txMethodEl.value = btn.dataset.method;
+        if (btn.dataset.method === 'transfer') {
+          document.getElementById('tx-source').value = 'ບັນຊີໂອນ';
+        } else if (btn.dataset.method === 'cash') {
+          document.getElementById('tx-source').value = 'ເງິນສົດໃນເກ๊ะ';
+        }
+        updateTxConditionalBoxes();
+      });
+    });
+
+    document.getElementById('tx-amount')?.addEventListener('input', updateTxAmountFormatted);
 
     // ==================== TRANSACTION CRUD ====================
     const txMethodEl = document.getElementById('tx-method');
     function updateTxConditionalBoxes() {
+      const t = document.querySelector('input[name="txType"]:checked')?.value || 'income';
+      if (t === 'capital' || t === 'deposit_to_bank') {
+        document.getElementById('credit-fields').classList.add('hidden');
+        document.getElementById('tx-ar-customer').required = false;
+        document.getElementById('split-fields').classList.add('hidden');
+        document.getElementById('tx-split-error').classList.add('hidden');
+        updateDeductPreview();
+        return;
+      }
       const m = txMethodEl.value;
       document.getElementById('credit-fields').classList.toggle('hidden', m !== 'credit');
       document.getElementById('tx-ar-customer').required = (m === 'credit');
       document.getElementById('split-fields').classList.toggle('hidden', m !== 'split');
       document.getElementById('tx-split-error').classList.add('hidden');
+      syncTxMethodButtonsUI();
       updateDeductPreview();
     }
     txMethodEl.addEventListener('change', updateTxConditionalBoxes);
 
-    function openTxModal() {
+    function applyTxTypeUI(t, isEdit = false) {
+      const header = document.querySelector('#tx-modal > div > div');
+      const title = document.getElementById('tx-modal-title');
+      const descEl = document.getElementById('tx-desc');
+      const submitBtn = document.getElementById('tx-submit-btn');
+      const moreDetails = document.getElementById('tx-more-details');
+      if (!isEdit && title) {
+        if (t === 'expense') title.textContent = '− ເພີ່ມລາຍຈ່າຍ';
+        else if (t === 'capital') title.textContent = '🏦 ໂອນເຂົ້າບັນຊີ (ເຕີມທຶນ)';
+        else if (t === 'deposit_to_bank') title.textContent = '🔄 ຝາກເງິນສົດເຂົ້າບັນຊີ';
+        else title.textContent = '+ ຮັບເງິນຈາກລູກຄ້າ';
+      }
+      if (header) {
+        if (t === 'expense') header.className = 'px-5 py-3.5 bg-rose-600 text-white flex items-center justify-between';
+        else if (t === 'capital') header.className = 'px-5 py-3.5 bg-indigo-600 text-white flex items-center justify-between';
+        else if (t === 'deposit_to_bank') header.className = 'px-5 py-3.5 bg-sky-600 text-white flex items-center justify-between';
+        else header.className = 'px-5 py-3.5 bg-pine-700 text-white flex items-center justify-between';
+      }
+      if (submitBtn) {
+        if (t === 'expense') {
+          submitBtn.className = 'flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-sm active:scale-95 transition';
+          submitBtn.textContent = isEdit ? 'ບັນທຶກການແກ້ໄຂ' : 'ບັນທຶກລາຍຈ່າຍ';
+        } else if (t === 'capital') {
+          submitBtn.className = 'flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm active:scale-95 transition';
+          submitBtn.textContent = isEdit ? 'ບັນທຶກການແກ້ໄຂ' : 'ບັນທຶກໂອນເຂົ້າບັນຊີ';
+        } else if (t === 'deposit_to_bank') {
+          submitBtn.className = 'flex-1 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm active:scale-95 transition';
+          submitBtn.textContent = isEdit ? 'ບັນທຶກການແກ້ໄຂ' : 'ບັນທຶກຝາກເຂົ້າບັນຊີ';
+        } else {
+          submitBtn.className = 'flex-1 py-3 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-sm font-bold shadow-sm active:scale-95 transition';
+          submitBtn.textContent = isEdit ? 'ບັນທຶກການແກ້ໄຂ' : 'ບັນທຶກຮັບເງິນ';
+        }
+      }
+      const isCap = (t === 'capital');
+      const isDep = (t === 'deposit_to_bank');
+      const isSimple = isCap || isDep;
+      const capNote = document.getElementById('capital-simple-note');
+      const depNote = document.getElementById('deposit-simple-note');
+      const methodWrap = document.getElementById('tx-method-wrap');
+      const descWrap = document.getElementById('tx-desc-wrap');
+      if (capNote) capNote.classList.toggle('hidden', !isCap);
+      if (depNote) depNote.classList.toggle('hidden', !isDep);
+      if (methodWrap) methodWrap.classList.toggle('hidden', isSimple);
+      if (descWrap) descWrap.classList.toggle('hidden', isSimple);
+      if (moreDetails) {
+        moreDetails.classList.toggle('hidden', isSimple);
+        moreDetails.open = isEdit && !isSimple ? true : (t === 'expense');
+      }
+      if (isSimple) {
+        document.getElementById('split-fields')?.classList.add('hidden');
+        document.getElementById('credit-fields')?.classList.add('hidden');
+        document.getElementById('tx-ar-customer').required = false;
+        txMethodEl.value = isDep ? 'cash' : 'transfer';
+        document.getElementById('tx-source').value = isDep ? 'ເງິນສົດໃນເກ๊ะ' : 'ບັນຊີໂອນ';
+      }
+      renderTxDescChips(t);
+      if (descEl) {
+        if (t === 'expense') descEl.placeholder = 'ເຊັ່ນ: ຊື້ໄກ່, ຊື້ນ້ຳມັນ, ຊື້ແປ້ງ, ຊື້ນ້ຳກ້ອນ...';
+        else if (t === 'capital') descEl.placeholder = 'ເຊັ່ນ: ເງິນຕັ້ງຕົ້ນເຂົ້າບັນຊີ, ເຕີມທຶນເຂົ້າເກ๊ะ...';
+        else descEl.placeholder = 'ເຊັ່ນ: ຂາຍໜ້າຮ້ານ, ຂາຍອໍເດີ້...';
+      }
+    }
+
+    function openTxModal(defaultType = 'income') {
       document.getElementById('tx-form').reset();
       document.getElementById('tx-id').value = '';
       document.getElementById('tx-date').value = getTodayISO();
+      const radio = document.querySelector(`input[name="txType"][value="${defaultType}"]`);
+      if (radio) radio.checked = true;
       document.getElementById('tx-use-deduct').checked = false;
       document.getElementById('tx-deduct-pct').value = state.settings.defaultDeductPercent ?? 30;
-      document.getElementById('tx-modal-title').textContent = 'ເພີ່ມລາຍການໃໝ່';
+      if (defaultType === 'capital') {
+        document.getElementById('tx-method').value = 'transfer';
+        document.getElementById('tx-category').value = 'ເຕີມທຶນ / ເງິນຕັ້ງຕົ້ນ';
+        document.getElementById('tx-source').value = 'ບັນຊີໂອນ';
+      }
+      if (defaultType === 'income') {
+        document.getElementById('tx-category').value = 'ຂາຍສິນຄ້າ (ຮັບເງິນຈາກລູກຄ້າ)';
+      }
+      document.getElementById('tx-actual-curr').value = state.settings.currency === 'THB' ? 'ບາດ (THB)' : 'ກີບ (LAK)';
+      renderTxQuickAmounts();
+      updateTxAmountFormatted();
+      applyTxTypeUI(defaultType, false);
       updateTxConditionalBoxes();
       openModal('tx-modal');
+      setTimeout(() => document.getElementById('tx-amount')?.focus(), 80);
     }
 
     function editTx(id) {
@@ -1516,11 +2393,17 @@
       document.getElementById('tx-method').value = tx.method;
       document.getElementById('tx-desc').value = tx.desc;
       document.getElementById('tx-notes').value = tx.notes || '';
+      document.getElementById('tx-source').value = tx.moneySource || (tx.method === 'transfer' ? 'ບັນຊີໂອນ' : 'ເງິນສົດໃນເກ๊ะ');
+      document.getElementById('tx-actual-curr').value = tx.actualCurrency || (state.settings.currency === 'THB' ? 'ບາດ (THB)' : 'ກີບ (LAK)');
+      document.getElementById('tx-staff').value = tx.staff || '';
       if (tx.method === 'split') {
         document.getElementById('tx-split-cash').value = tx.cashAmount || 0;
         document.getElementById('tx-split-transfer').value = tx.transferAmount || 0;
       }
       document.getElementById('tx-modal-title').textContent = 'ແກ້ໄຂລາຍການ';
+      renderTxQuickAmounts();
+      updateTxAmountFormatted();
+      applyTxTypeUI(tx.type, true);
       updateTxConditionalBoxes();
       openModal('tx-modal');
     }
@@ -1549,13 +2432,28 @@
       const date = document.getElementById('tx-date').value;
       const category = document.getElementById('tx-category').value.trim();
       const method = document.getElementById('tx-method').value;
-      const desc = document.getElementById('tx-desc').value.trim();
+      let desc = document.getElementById('tx-desc').value.trim();
       const notes = document.getElementById('tx-notes').value.trim();
+      const moneySource = document.getElementById('tx-source').value;
+      const actualCurrency = document.getElementById('tx-actual-curr').value;
+      const staff = document.getElementById('tx-staff').value.trim();
 
       const { type, gross, pct, deductAmt, netAmt } = getCurrentFormNetAmount();
+      const finalMethod = type === 'capital' ? 'transfer' : (type === 'deposit_to_bank' ? 'transfer' : method);
+      const finalSource = type === 'capital' ? 'ບັນຊີໂອນ' : (type === 'deposit_to_bank' ? 'ເງິນສົດ → ບັນຊີໂອນ' : moneySource);
+      const finalCategory = type === 'capital' ? (category || 'ເຕີມທຶນ / ໂອນເຂົ້າບັນຊີ') : (type === 'deposit_to_bank' ? 'ຝາກເງິນສົດເຂົ້າບັນຊີ' : category);
+      if (!desc) {
+        desc = type === 'income'
+          ? 'ຂາຍໜ້າຮ້ານ'
+          : (type === 'capital'
+            ? 'ໂອນເງິນເຂົ້າບັນຊີ (ຍອດມື້ນີ້)'
+            : (type === 'deposit_to_bank'
+              ? 'ຝາກເງິນສົດຈາກເກ๊ะເຂົ້າບັນຊີທະນາຄານ'
+              : (category || 'ລາຍຈ່າຍທົ່ວໄປ')));
+      }
 
       let cashAmount = 0, transferAmount = 0;
-      if (method === 'split') {
+      if (finalMethod === 'split') {
         if (!txSplitHelper.validateSplit()) return;
         cashAmount = parseFloat(document.getElementById('tx-split-cash').value) || 0;
         transferAmount = parseFloat(document.getElementById('tx-split-transfer').value) || 0;
@@ -1565,16 +2463,19 @@
         id: id || ('t_' + Date.now()),
         date,
         type,
-        category,
-        method,
+        category: finalCategory,
+        method: finalMethod,
         grossAmount: gross,
         deductPercent: pct,
         deductAmount: deductAmt,
         amount: netAmt,
         desc,
-        notes
+        notes,
+        moneySource: finalSource,
+        actualCurrency,
+        staff
       };
-      if (method === 'split') {
+      if (finalMethod === 'split') {
         payload.cashAmount = cashAmount;
         payload.transferAmount = transferAmount;
       }
@@ -1625,6 +2526,77 @@
     document.getElementById('tx-filter-type').addEventListener('change', renderTransactions);
     document.getElementById('tx-filter-method').addEventListener('change', renderTransactions);
     document.getElementById('tx-filter-deduct').addEventListener('change', renderTransactions);
+    document.getElementById('tx-filter-status').addEventListener('change', renderTransactions);
+    document.getElementById('tx-filter-date')?.addEventListener('change', () => { renderTransactions(); safeIcons(); });
+    document.getElementById('tx-date-today-btn')?.addEventListener('click', () => {
+      const el = document.getElementById('tx-filter-date');
+      if (el) el.value = getTodayISO();
+      renderTransactions();
+      safeIcons();
+    });
+    document.getElementById('tx-date-all-btn')?.addEventListener('click', () => {
+      const el = document.getElementById('tx-filter-date');
+      if (el) el.value = '';
+      renderTransactions();
+      safeIcons();
+    });
+
+    function viewCancelledBills() {
+      switchTab('transactions');
+      const statusEl = document.getElementById('tx-filter-status');
+      if (statusEl) {
+        statusEl.value = 'cancelled';
+        renderTransactions();
+        safeIcons();
+      }
+    }
+
+    function openCancelTxModal(id) {
+      const tx = state.transactions.find(x => x.id === id);
+      if (!tx) return;
+      document.getElementById('cancel-tx-id').value = id;
+      document.getElementById('cancel-tx-reason').value = '';
+      const typeText = tx.type === 'income' ? 'ລາຍຮັບ' : 'ລາຍຈ່າຍ';
+      document.getElementById('cancel-tx-info').textContent = `${typeText}: ${tx.desc} • ຍອດສຸດທິ: ${fmtMoney(tx.amount)} • ວັນທີ: ${fmtDate(tx.date)}`;
+      openModal('cancel-tx-modal');
+      safeIcons();
+    }
+
+    document.getElementById('cancel-tx-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('cancel-tx-id').value;
+      const reason = document.getElementById('cancel-tx-reason').value.trim();
+      const tx = state.transactions.find(x => x.id === id);
+      if (!tx) return;
+      tx.cancelled = true;
+      tx.cancelReason = reason;
+      tx.cancelledAt = new Date().toISOString();
+      saveState();
+      closeModal('cancel-tx-modal');
+      renderAll();
+      syncToGoogleSheets({
+        ...buildSheetTxPayload('cancelTransaction', tx),
+        status: 'ຍົກເລີກ',
+        cancelReason: reason,
+        cancelledAt: tx.cancelledAt
+      });
+      showToast('ຍົກເລີກບິນສຳເລັດແລ້ວ');
+    });
+
+    function restoreTx(id) {
+      const tx = state.transactions.find(x => x.id === id);
+      if (!tx) return;
+      tx.cancelled = false;
+      tx.cancelReason = '';
+      tx.cancelledAt = '';
+      saveState();
+      renderAll();
+      syncToGoogleSheets({
+        ...buildSheetTxPayload('restoreTransaction', tx),
+        status: 'ປົກກະຕິ'
+      });
+      showToast('ກູ້ຄືນບິນສຳເລັດແລ້ວ');
+    }
 
     // ==================== AR ACTIONS ====================
     document.querySelectorAll('.ar-filter-btn').forEach(btn => {
@@ -1751,28 +2723,103 @@
     }
 
     // ==================== WHATSAPP SUMMARY ====================
+    function buildShortWaMessage(t) {
+      const lines = [
+        `*${state.settings.shopName}* • ສະຫຼຸບວັນທີ ${fmtDate(getTodayISO())}`,
+        ``,
+        `💰 *ຍອດທີ່ເຫຼືອວັນນີ້: ${fmtMoney(t.todayProfit)}*`,
+        `• ຂາຍໄດ້: ${fmtMoney(t.todayInc)}`,
+        `• ລາຍຈ່າຍ: -${fmtMoney(t.todayExp)}`
+      ];
+      if (t.todayDeduct > 0) {
+        lines.push(`• ຫັກ % (${t.todayDeductCount} ບິນ): -${fmtMoney(t.todayDeduct)} (ຈາກ ${fmtMoney(t.todayGross)})`);
+      }
+      lines.push(``);
+      lines.push(`*ເງິນຈິງໃນມື (ວັນນີ້)*`);
+      lines.push(`• ເງິນສົດ: ${fmtMoney(t.todayCashNet)}`);
+      lines.push(`• ໂອນ / QR: ${fmtMoney(t.todayTransferNet)}`);
+      if (t.recHasActual) {
+        const vText = Math.abs(t.recVariance) < 0.01 ? 'ຕົງກັນ ✓' : (t.recVariance > 0 ? `ເກີນ +${fmtMoney(t.recVariance)}` : `ຂາດ ${fmtMoney(t.recVariance)}`);
+        lines.push(`• ກະທົບເກ๊ะ: ນັບໄດ້ ${fmtMoney(t.recActual)} (${vText})`);
+      }
+      if (t.todayCancelCount > 0) {
+        lines.push(`• ບິນຍົກເລີກ: ${t.todayCancelCount} ບິນ (${fmtMoney(t.todayCancelAmt)})`);
+      }
+      if (t.todayDebtCollectedTx > 0 || t.todayCredit > 0 || t.debtOwed > 0) {
+        lines.push(``);
+        lines.push(`*ເລື່ອງໜີ້ (ແຍກຕ່າງຫາກ)*`);
+        if (t.todayDebtCollectedTx > 0) lines.push(`• ເກັບໜີ້ເກົ່າໄດ້: ${fmtMoney(t.todayDebtCollectedTx)}`);
+        if (t.todayCredit > 0) lines.push(`• ຕິດໜີ້ໃໝ່ວັນນີ້: ${fmtMoney(t.todayCredit)}`);
+        if (t.debtOwed > 0) lines.push(`• ໜີ້ຄ້າງລວມທັງໝົດ: ${fmtMoney(t.debtOwed)} (${t.openCount} ລາຍການ)`);
+      }
+      return lines.join('\n');
+    }
+
+    function buildFullWaMessage(t) {
+      const lines = [
+        `*${state.settings.shopName}* • ສະຫຼຸບບັນຊີລະອຽດ (${fmtDate(getTodayISO())})`,
+        ``,
+        `📊 *1. ຍອດຂາຍ & ຍອດທີ່ເຫຼືອ (ບໍ່ລວມໜີ້/ທຶນ)*`,
+        `• ຍອດຂາຍຈິງ: ${fmtMoney(t.todayInc)}`,
+        `• ລາຍຈ່າຍຈິງ: -${fmtMoney(t.todayExp)}`,
+        `• ຍອດທີ່ເຫຼືອວັນນີ້: *${fmtMoney(t.todayProfit)}*`
+      ];
+      if (t.todayDeduct > 0) {
+        lines.push(`• ຫັກ % (${t.todayDeductCount} ບິນ): -${fmtMoney(t.todayDeduct)} (ຈາກຍອດເຕັມ ${fmtMoney(t.todayGross)})`);
+      }
+
+      const catEntries = Object.entries(t.todayExpByCat);
+      if (catEntries.length > 0) {
+        lines.push(``);
+        lines.push(`🧾 *2. ແຍກໝວດໝູ່ລາຍຈ່າຍ*`);
+        catEntries.forEach(([cat, amt]) => {
+          lines.push(`• ${cat}: -${fmtMoney(amt)}`);
+        });
+      }
+
+      lines.push(``);
+      lines.push(`💵 *3. ກະທົບຍອດເງິນສົດໃນເກ๊ะ*`);
+      lines.push(`• ເງິນທອນຕັ້ງຕົ້ນ: ${fmtMoney(t.recOpening)}`);
+      lines.push(`• ຂາຍເງິນສົດ: +${fmtMoney(t.todayCash)}`);
+      if (t.todayDebtPaidCash > 0) lines.push(`• ຮັບໜີ້ເກົ່າ (ສົດ): +${fmtMoney(t.todayDebtPaidCash)}`);
+      if (t.todayCapCash > 0) lines.push(`• ເຕີມທຶນ (ສົດ): +${fmtMoney(t.todayCapCash)}`);
+      lines.push(`• ລາຍຈ່າຍ (ສົດ): -${fmtMoney(t.todayExpCash)}`);
+      if (t.todayDrawCash > 0) lines.push(`• ເບີກໃຊ້ສ່ວນຕົວ (ສົດ): -${fmtMoney(t.todayDrawCash)}`);
+      lines.push(`• ເງິນທີ່ຄວນເຫຼືອໃນເກ๊ะ: *${fmtMoney(t.recExpected)}*`);
+      if (t.recHasActual) {
+        const vText = Math.abs(t.recVariance) < 0.01 ? 'ຕົງກັນ ✓' : (t.recVariance > 0 ? `ເກີນ +${fmtMoney(t.recVariance)}` : `ຂາດ ${fmtMoney(t.recVariance)}`);
+        lines.push(`• ເງິນທີ່ນັບໄດ້ຈິງ: ${fmtMoney(t.recActual)} (${vText})`);
+      }
+      lines.push(`• ຍອດໂອນ / QR ຄົງເຫຼືອ: ${fmtMoney(t.todayTransferNet)}`);
+
+      if (t.todayDebtCollectedTx > 0 || t.todayCredit > 0 || t.debtOwed > 0 || t.todayCapTotal > 0 || t.todayDrawTotal > 0) {
+        lines.push(``);
+        lines.push(`📌 *4. ໜີ້ສິນ & ເງິນທຶນ (ແຍກຈາກຍອດທີ່ເຫຼືອ)*`);
+        if (t.todayDebtCollectedTx > 0) lines.push(`• ຮັບຊຳລະໜີ້ເກົ່າ: ${fmtMoney(t.todayDebtCollectedTx)}`);
+        if (t.todayCredit > 0) lines.push(`• ລູກຄ້າຕິດໜີ້ໃໝ່: ${fmtMoney(t.todayCredit)}`);
+        if (t.debtOwed > 0) lines.push(`• ໜີ້ຄ້າງລວມທັງໝົດ: ${fmtMoney(t.debtOwed)} (${t.openCount} ລາຍການ)`);
+        if (t.todayCapTotal > 0) lines.push(`• ເຕີມທຶນວັນນີ້: ${fmtMoney(t.todayCapTotal)}`);
+        if (t.todayDrawTotal > 0) lines.push(`• ເບີກໃຊ້ສ່ວນຕົວວັນນີ້: ${fmtMoney(t.todayDrawTotal)}`);
+      }
+
+      if (t.todayCancelCount > 0) {
+        lines.push(``);
+        lines.push(`🚫 *5. ບິນຍົກເລີກ (${t.todayCancelCount} ບິນ / ${fmtMoney(t.todayCancelAmt)})*`);
+        t.todayCancelledList.forEach(c => {
+          lines.push(`• ${c.desc}: ${fmtMoney(c.amount)}${c.cancelReason ? ' (' + c.cancelReason + ')' : ''}`);
+        });
+      }
+      return lines.join('\n');
+    }
+
     function generateWaMessage() {
       const t = computeTotals();
-      const msg = [
-        `*📊 ສະຫຼຸບຍອດບັນຊີ & ຍອດຂາຍ ${state.settings.shopName}*`,
-        `📅 ວັນທີ: ${fmtDate(getTodayISO())}`,
-        `*--- ຍອດປະຈຳວັນ (ວັນນີ້) ---*`,
-        `• ຍອດຂາຍເຕັມ (ກ່ອນຫັກ): ${fmtMoney(t.todayGross)}`,
-        `• ຫັກເປີເຊັນລວມ (${t.todayDeductCount} ບິນ): -${fmtMoney(t.todayDeduct)}`,
-        `• ລາຍຮັບສຸດທິ (ຫຼັງຫັກ %): ${fmtMoney(t.todayInc)}`,
-        `• ລາຍຈ່າຍວັນນີ້: ${fmtMoney(t.todayExp)}`,
-        `• ກຳໄລສຸດທິວັນນີ້: ${fmtMoney(t.todayProfit)}`,
-        `*--- ແຍກຕາມຊ່ອງທາງ (ຍອດຄົງເຫຼືອວັນນີ້) ---*`,
-        `• ເງິນສົດຄົງເຫຼືອໃນເກ๊ะ: ${fmtMoney(t.todayCashNet)} (ຮັບ ${fmtNum(t.todayCash)} / ຈ່າຍ -${fmtNum(t.todayExpCash)})`,
-        `• ໂອນເງິນ / QR ຄົງເຫຼືອ: ${fmtMoney(t.todayTransferNet)} (ຮັບ ${fmtNum(t.todayTransfer)} / ຈ່າຍ -${fmtNum(t.todayExpTransfer)})`,
-        `• ຕິດໜີ້ໃໝ່: ${fmtMoney(t.todayCredit)}`,
-        `*--- ລູກໜີ້ (ຄ້າງຈ່າຍ) ---*`,
-        `• ຍອດຄ້າງຈ່າຍລວມ: ${fmtMoney(t.debtOwed)}`,
-        `• ເກັບເງິນໄດ້ແລ້ວ: ${fmtMoney(t.debtCollected)}`,
-        `• ລາຍການຍັງບໍ່ປິດຍອດ: ${t.openCount} ລາຍການ`
-      ].join('\n');
-      document.getElementById('wa-message-box').value = msg;
-      return { msg, t };
+      const shortMsg = buildShortWaMessage(t);
+      const fullMsg = buildFullWaMessage(t);
+      const msg = waMode === 'full' ? fullMsg : shortMsg;
+      const box = document.getElementById('wa-message-box');
+      if (box) box.value = msg;
+      return { msg, shortMsg, fullMsg, t };
     }
 
     function copyText(text, isEncoded = false) {
@@ -1800,7 +2847,7 @@
       if (txt) window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank');
     });
     document.getElementById('save-wa-history-btn').addEventListener('click', () => {
-      const { msg, t } = generateWaMessage();
+      const { msg, shortMsg, fullMsg, t } = generateWaMessage();
       state.waHistory.unshift({
         id: 'wa_' + Date.now(),
         date: getTodayISO(),
@@ -1820,6 +2867,11 @@
         todayProfit: t.todayProfit,
         totalDebt: t.debtOwed,
         message: msg,
+        shortMessage: shortMsg,
+        fullMessage: fullMsg,
+        debtCollected: t.todayDebtCollectedTx,
+        cancelledTotal: t.todayCancelAmt,
+        cashVariance: t.recHasActual ? t.recVariance : '',
         status: 'ບັນທຶກແລ້ວ'
       });
       showToast('ບັນທຶກປະຫວັດສະຫຼຸບແລ້ວ');
@@ -1831,7 +2883,7 @@
       openConfirmDeleteModal({
         title: 'ຢືນຢັນການລົບປະຫວັດ WhatsApp',
         message: 'ທ່ານແນ່ໃຈບໍ່ວ່າຕ້ອງການລົບປະຫວັດສະຫຼຸບນີ້?',
-        detail: `${h.shopName} • ວັນທີ: ${fmtDate(h.date)} • ກຳໄລ: ${fmtMoney(h.profit)}`,
+        detail: `${h.shopName} • ວັນທີ: ${fmtDate(h.date)} • ຍອດທີ່ເຫຼືອ: ${fmtMoney(h.profit)}`,
         onConfirm: () => {
           state.waHistory = state.waHistory.filter(x => x.id !== id);
           saveState();
@@ -1902,9 +2954,10 @@
       for (const tx of list) {
         await syncToGoogleSheets(buildSheetTxPayload('addTransaction', tx));
       }
+      await pushFullStateToSheet(true);
       btn.disabled = false;
-      btn.textContent = '☁️ ສົ່ງຂໍ້ມູນເດີມໃນເຄື່ອງນີ້ຂຶ້ນ Sheet';
-      showToast(`ສົ່ງຂໍ້ມູນເດີມ ${list.length} ລາຍການຂຶ້ນ Sheet ແລ້ວ`);
+      btn.textContent = '☁️ ສົ່ງຂໍ້ມູນທັງໝົດຂຶ້ນ Sheet';
+      showToast(`ສົ່ງຂໍ້ມູນທັງໝົດ ${list.length} ລາຍການຂຶ້ນ Sheet ແລ້ວ`);
     });
 
     document.getElementById('reset-data-btn').addEventListener('click', () => {
@@ -1924,11 +2977,353 @@
       });
     });
 
+    // ==================== BACKUP / RESTORE JSON & SNAPSHOT ====================
+    document.getElementById('export-json-btn')?.addEventListener('click', () => {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ສຳຮອງຂໍ້ມູນສຳເລັດແລ້ວ');
+    });
+
+    document.getElementById('import-json-input')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.transactions)) {
+            return showToast('ໄຟລ໌ບໍ່ຖືກຕ້ອງ');
+          }
+          state = parsed;
+          if (!state.settings) state.settings = {};
+          if (state.settings.defaultDeductPercent === undefined) state.settings.defaultDeductPercent = 30;
+          if (!state.settings.gasUrl) state.settings.gasUrl = '';
+          if (!Array.isArray(state.receivables)) state.receivables = [];
+          if (!Array.isArray(state.waHistory)) state.waHistory = [];
+          saveState();
+          renderAll();
+          generateWaMessage();
+          showToast(`ນຳເຂົ້າຂໍ້ມູນ ${state.transactions.length} ລາຍການສຳເລັດແລ້ວ`);
+        } catch (err) {
+          showToast('ບໍ່ສາມາດອ່ານໄຟລ໌ .json ໄດ້');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('restore-snapshot-btn')?.addEventListener('click', () => {
+      const snapshotItems = [
+        {
+          id: 'snap_20261223_inc',
+          date: '2026-12-23',
+          type: 'income',
+          category: 'ຍອດຂາຍວັນນີ້',
+          method: 'cash',
+          grossAmount: 2214000,
+          deductPercent: 0,
+          deductAmount: 0,
+          amount: 2214000,
+          desc: 'ຍອດຂາຍວັນນີ້ (ດຶງຈາກຮູບ 23/12/2026)',
+          notes: 'ຍອດລວມວັນທີ 23/12/2026'
+        },
+        {
+          id: 'snap_20261223_exp',
+          date: '2026-12-23',
+          type: 'expense',
+          category: 'ລາຍຈ່າຍວັນນີ້',
+          method: 'cash',
+          grossAmount: 361000,
+          deductPercent: 0,
+          deductAmount: 0,
+          amount: 361000,
+          desc: 'ລາຍຈ່າຍວັນນີ້ (ດຶງຈາກຮູບ 23/12/2026)',
+          notes: 'ຍອດລວມວັນທີ 23/12/2026'
+        },
+        {
+          id: 'snap_20261222_inc',
+          date: '2026-12-22',
+          type: 'income',
+          category: 'ຍອດຍົກມາ',
+          method: 'cash',
+          grossAmount: 1911000,
+          deductPercent: 0,
+          deductAmount: 0,
+          amount: 1911000,
+          desc: 'ຍອດຍົກມາລາຍຮັບສະສົມ (ກ່ອນ 23/12/2026)',
+          notes: 'ດຶງຈາກຮູບ 23/12/2026'
+        },
+        {
+          id: 'snap_20261222_exp',
+          date: '2026-12-22',
+          type: 'expense',
+          category: 'ຍອດຍົກມາ',
+          method: 'cash',
+          grossAmount: 317000,
+          deductPercent: 0,
+          deductAmount: 0,
+          amount: 317000,
+          desc: 'ຍອດຍົກມາລາຍຈ່າຍສະສົມ (ກ່ອນ 23/12/2026)',
+          notes: 'ດຶງຈາກຮູບ 23/12/2026'
+        }
+      ];
+
+      let added = 0;
+      snapshotItems.forEach(item => {
+        if (!state.transactions.some(t => t.id === item.id)) {
+          state.transactions.push(item);
+          added++;
+        }
+      });
+      if (!state.settings.shopName || state.settings.shopName === 'ຮ້ານເມືອງນາຍ') {
+        state.settings.shopName = 'ຮ້ານ ເຈິ່ງຊິນ';
+      }
+      saveState();
+      closeModal('settings-modal');
+      renderAll();
+      generateWaMessage();
+      showToast(added > 0 ? `ດຶງຍອດເກົ່າ ${added} ລາຍການສຳເລັດແລ້ວ` : 'ຍອດເກົ່ານີ້ຖືກດຶງໄວ້ແລ້ວ');
+    });
+
+    // ==================== REPORTS TAB & CSV EXPORT ====================
+    let dailyReportChart = null;
+    let repRange = '7d';
+
+    function getReportDateBounds() {
+      const today = getTodayISO();
+      const d = new Date();
+      if (repRange === 'today') return { from: today, to: today };
+      if (repRange === '7d') {
+        d.setDate(d.getDate() - 6);
+        const from = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        return { from, to: today };
+      }
+      if (repRange === 'month') {
+        const from = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;
+        return { from, to: today };
+      }
+      if (repRange === 'all') return { from: '', to: '' };
+      return {
+        from: document.getElementById('rep-date-from')?.value || '',
+        to: document.getElementById('rep-date-to')?.value || ''
+      };
+    }
+
+    function computeDailyReportRows() {
+      const { from, to } = getReportDateBounds();
+      const map = {};
+      state.transactions.forEach(t => {
+        if (t.cancelled) return;
+        if (from && t.date < from) return;
+        if (to && t.date > to) return;
+        if (!map[t.date]) map[t.date] = { date: t.date, sales: 0, expense: 0, debtPaid: 0, newDebt: 0 };
+        const net = getTxNet(t);
+        if (t.type === 'debt_paid' || t.category === 'ຮັບຊຳລະໜີ້') {
+          map[t.date].debtPaid += net;
+        } else if (t.type === 'income') {
+          if (t.method === 'credit') map[t.date].newDebt += net;
+          else map[t.date].sales += net;
+        } else if (t.type === 'expense') {
+          if (t.method !== 'credit') map[t.date].expense += net;
+        }
+      });
+      const rows = Object.values(map).sort((a, b) => b.date.localeCompare(a.date));
+      return { rows, from, to };
+    }
+
+    function renderReports() {
+      const { rows, from, to } = computeDailyReportRows();
+      const rangeText = (from || to) ? `ຊ່ວງວັນທີ: ${from ? fmtDate(from) : 'ເລີ່ມຕົ້ນ'} ຫາ ${to ? fmtDate(to) : 'ປັດຈຸບັນ'}` : 'ຊ່ວງວັນທີ: ທັງໝົດ';
+      const pr = document.getElementById('print-report-range');
+      if (pr) pr.textContent = rangeText;
+
+      let sumSales = 0, sumExp = 0, sumDebtPaid = 0, sumNewDebt = 0;
+      rows.forEach(r => {
+        sumSales += r.sales;
+        sumExp += r.expense;
+        sumDebtPaid += r.debtPaid;
+        sumNewDebt += r.newDebt;
+      });
+      document.getElementById('rep-kpi-sales').textContent = fmtMoney(sumSales);
+      document.getElementById('rep-kpi-expense').textContent = fmtMoney(sumExp);
+      document.getElementById('rep-kpi-profit').textContent = fmtMoney(sumSales - sumExp);
+      document.getElementById('rep-kpi-debt-paid').textContent = fmtMoney(sumDebtPaid);
+      document.getElementById('rep-kpi-new-debt').textContent = fmtMoney(sumNewDebt);
+
+      const tbody = document.getElementById('rep-daily-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-stone-400 text-sm">ບໍ່ມີຂໍ້ມູນໃນຊ່ວງວັນທີນີ້</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map(r => `
+          <tr class="hover:bg-stone-50">
+            <td class="px-3 py-2.5 text-xs font-medium text-stone-700 whitespace-nowrap">${fmtDate(r.date)}</td>
+            <td class="px-3 py-2.5 text-right text-xs font-semibold text-emerald-700 whitespace-nowrap">${fmtMoney(r.sales)}</td>
+            <td class="px-3 py-2.5 text-right text-xs font-semibold text-rose-600 whitespace-nowrap">${fmtMoney(r.expense)}</td>
+            <td class="px-3 py-2.5 text-right text-xs font-bold text-sky-700 whitespace-nowrap">${fmtMoney(r.sales - r.expense)}</td>
+            <td class="px-3 py-2.5 text-right text-xs font-medium text-indigo-700 whitespace-nowrap">${fmtMoney(r.debtPaid)}</td>
+            <td class="px-3 py-2.5 text-right text-xs font-medium text-amber-700 whitespace-nowrap">${fmtMoney(r.newDebt)}</td>
+          </tr>
+        `).join('');
+      }
+
+      if (typeof Chart !== 'undefined') {
+        const ctx = document.getElementById('dailyReportChart');
+        if (ctx) {
+          if (dailyReportChart) dailyReportChart.destroy();
+          const chron = [...rows].reverse();
+          dailyReportChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: chron.map(r => fmtDate(r.date)),
+              datasets: [
+                { label: 'ຍອດຂາຍຈິງ', data: chron.map(r => r.sales), backgroundColor: '#059669', borderRadius: 6 },
+                { label: 'ລາຍຈ່າຍຈິງ', data: chron.map(r => r.expense), backgroundColor: '#e11d48', borderRadius: 6 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'top' } },
+              scales: { y: { beginAtZero: true } }
+            }
+          });
+        }
+      }
+      safeIcons();
+    }
+
+    document.querySelectorAll('.rep-range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        repRange = btn.dataset.repRange;
+        document.querySelectorAll('.rep-range-btn').forEach(b => {
+          b.className = b === btn
+            ? 'rep-range-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-pine-700 text-white transition'
+            : 'rep-range-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition';
+        });
+        renderReports();
+      });
+    });
+
+    document.getElementById('rep-apply-btn')?.addEventListener('click', () => {
+      repRange = 'custom';
+      document.querySelectorAll('.rep-range-btn').forEach(b => {
+        b.className = 'rep-range-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200 transition';
+      });
+      renderReports();
+    });
+
+    document.getElementById('rep-export-csv-btn')?.addEventListener('click', () => {
+      const { rows } = computeDailyReportRows();
+      const header = ['ວັນທີ', 'ຍອດຂາຍຈິງ(ບໍ່ລວມໜີ້)', 'ລາຍຈ່າຍຈິງ', 'ຍອດທີ່ເຫຼືອ', 'ເກັບໜີ້ເກົ່າ(ແຍກ)', 'ຕິດໜີ້ໃໝ່(ແຍກ)'];
+      const lines = [header.join(',')];
+      rows.forEach(r => {
+        lines.push([fmtDate(r.date), r.sales, r.expense, r.sales - r.expense, r.debtPaid, r.newDebt].join(','));
+      });
+      const csv = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `report_${getTodayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ສົ່ງອອກໄຟລ໌ CSV (Excel) ສຳເລັດແລ້ວ');
+    });
+
+    
+    // ==================== CASH RECONCILE & WA MODE BINDINGS ====================
+    function saveCashReconcileLocal(pushToSheet = false) {
+      const today = getTodayISO();
+      if (!state.cashReconcile) state.cashReconcile = {};
+      const openRaw = document.getElementById('rec-opening-input')?.value;
+      const actRaw = document.getElementById('rec-actual-input')?.value;
+      state.cashReconcile[today] = {
+        opening: openRaw === '' ? 0 : (parseFloat(openRaw) || 0),
+        actual: actRaw === '' ? '' : (parseFloat(actRaw) || 0)
+      };
+      saveState();
+      const t = computeTotals();
+      renderCashReconcile(t);
+      if (pushToSheet) {
+        syncToGoogleSheets({
+          action: 'saveCashReconcile',
+          date: fmtDate(today),
+          opening: t.recOpening,
+          cashSales: t.todayCash,
+          cashDebtPaid: t.todayDebtPaidCash,
+          cashCapital: t.todayCapCash,
+          cashExpense: t.todayExpCash,
+          cashOwnerDraw: t.todayDrawCash,
+          expected: t.recExpected,
+          actual: t.recHasActual ? t.recActual : '',
+          variance: t.recHasActual ? t.recVariance : ''
+        });
+        showToast('ບັນທຶກຍອດກະທົບເງິນສົດແລ້ວ');
+      }
+    }
+
+    document.getElementById('rec-opening-input')?.addEventListener('input', () => saveCashReconcileLocal(false));
+    document.getElementById('rec-actual-input')?.addEventListener('input', () => saveCashReconcileLocal(false));
+    document.getElementById('rec-save-btn')?.addEventListener('click', () => saveCashReconcileLocal(true));
+    document.getElementById('rec-carryover-btn')?.addEventListener('click', () => {
+      saveCashReconcileLocal(false);
+      const t = computeTotals();
+      const carryAmt = t.recHasActual ? t.recActual : Math.max(0, t.recExpected);
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      const tomorrowISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      if (!state.cashReconcile) state.cashReconcile = {};
+      if (!state.cashReconcile[tomorrowISO]) state.cashReconcile[tomorrowISO] = { opening: 0, actual: '' };
+      state.cashReconcile[tomorrowISO].opening = carryAmt;
+      saveState();
+      showToast(`ຍົກເງິນທອນໄປມື້ອື່ນ (${fmtDate(tomorrowISO)}): ${fmtMoney(carryAmt)}`);
+    });
+
+    document.getElementById('wa-mode-short')?.addEventListener('click', () => {
+      waMode = 'short';
+      document.getElementById('wa-mode-short').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-pine-700 shadow-sm transition';
+      document.getElementById('wa-mode-full').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition';
+      generateWaMessage();
+    });
+    document.getElementById('wa-mode-full')?.addEventListener('click', () => {
+      waMode = 'full';
+      document.getElementById('wa-mode-full').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-pine-700 shadow-sm transition';
+      document.getElementById('wa-mode-short').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-stone-600 hover:text-stone-900 transition';
+      generateWaMessage();
+    });
+
+    // ==================== TWO-WAY SYNC BUTTONS ====================
+    document.getElementById('header-pull-btn')?.addEventListener('click', () => {
+      pullFromGoogleSheets(false);
+    });
+    document.getElementById('pull-all-btn')?.addEventListener('click', () => {
+      const inputUrl = document.getElementById('set-gas-url').value.trim();
+      if (inputUrl) {
+        state.settings.gasUrl = inputUrl;
+        saveState();
+        updateSyncBadge();
+      }
+      pullFromGoogleSheets(false);
+    });
+
     // ==================== INIT ====================
     window.onload = function () {
       switchTab('dashboard');
       renderAll();
       generateWaMessage();
+      if (getGasUrl().startsWith('http')) {
+        pullFromGoogleSheets(true);
+      }
     };
   </script>
 </body>
